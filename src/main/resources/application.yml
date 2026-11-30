@@ -27,3 +27,10 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+
+  # Formato dos parâmetros de query/path (ex.: ?data=2027-12-10). Sem isto, o Spring usaria o formato
+  # curto do locale da JVM (ex.: 12/10/27) para converter LocalDate.
+  mvc:
+    format:
+      date: iso
+      date-time: iso
