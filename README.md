@@ -15,6 +15,42 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 
 ## Decisões
 
+### Stack e infraestrutura
+
+- **Java 21 (LTS) e Spring Boot 3.5.x.** O enunciado aceita Java 17/21/25 e Spring Boot 3 ou 4; escolhi a combinação mais madura.
+- **Sem Lombok e sem MapStruct** (opcionais no enunciado): DTOs são `record`s e os mappers são escritos à mão, para que todo o código seja explícito.
+- **Schema só pelas migrations do Flyway**, com `spring.jpa.hibernate.ddl-auto=validate`: o Hibernate não cria nem altera tabelas, apenas confere se as entidades batem com o banco.
+- **Massa inicial separada do schema** (`db/seed`), para poder ser desligada em produção trocando `spring.flyway.locations`. Após os inserts com id explícito, as sequences são ajustadas para que o próximo paciente e o próximo agendamento recebam id 5, como os cenários esperam.
+- **A data/hora atual vem de um bean `Clock`** no fuso `America/Sao_Paulo`, nunca de `LocalDateTime.now()` direto. Isso deixa o "não agendar no passado" testável com relógio fixo e independe do fuso do servidor.
+
+### Modelagem
+
+- **Conflito de horário validado em duas camadas.** O service consulta os conflitos antes de gravar e devolve a mensagem detalhada. O banco tem duas `EXCLUDE` constraints parciais (por sala e por paciente, ignorando cancelados), com `tsrange(inicio, fim, '[)')`, que garantem a regra mesmo com duas requisições simultâneas.
+- **Intervalo semiaberto `[inicio, fim)`**: um exame que termina às 09:15 não conflita com outro que começa às 09:15.
+- **Nome de sala único sem diferenciar maiúsculas/minúsculas** (índice único em `lower(nome)`).
+
+### Erros
+
+- **Formato único: `ProblemDetail` (RFC 9457)**, com as propriedades extras `codigo` (identificador estável para quem consome a API), `timestamp` e, nas validações, `erros: [{campo, mensagem}]`.
+- **Status HTTP:**
+  - 400: requisição mal formada ou com campo/parâmetro inválido.
+  - 404: recurso inexistente.
+  - 409: conflito com dados existentes (CPF ou nome de sala duplicado, sobreposição de horário).
+  - 422: requisição bem formada que viola uma regra de negócio (sala inativa, agendamento no passado, transição de status inválida).
+  - 500: erro inesperado, com mensagem genérica e sem detalhes internos; o stack trace vai só para o log.
+- **`type` do ProblemDetail** é a URI `https://agenda-exames/erros/<codigo>`. Usei uma URI própria em vez de `about:blank` porque a RFC recomenda que, com `about:blank`, o `title` seja a frase padrão do HTTP em inglês, e aqui os títulos estão em português.
+- **Uma exceção por categoria, não por regra:** `RecursoNaoEncontradoException` (404), `ConflitoException` (409) e `RegraNegocioException` (422), todas filhas de `NegocioException`, que é `sealed`. O campo `codigo` diferencia cada regra.
+- **404 com concordância de gênero:** em vez de um construtor genérico `(recurso, id)`, há fábricas por recurso (`RecursoNaoEncontradoException.sala(9)` gera "Sala 9 não encontrada.").
+- **Mensagens de Bean Validation sempre explícitas em português** (`message = "..."`). As mensagens padrão do Hibernate Validator dependem do locale da JVM, e o servidor costuma rodar em inglês.
+- **Um item por campo em `erros`**, em ordem alfabética. Se o mesmo campo tiver dois erros, as mensagens são unidas no mesmo item.
+- **Violação de constraint no banco vira 409** com mensagem traduzida pelo nome da constraint. O Hibernate 6.6 não extrai o nome em violações de `EXCLUDE` (SQLState 23P01), então nesse caso o nome é procurado na mensagem do PostgreSQL.
+- **Exceções do Spring MVC sem tradução própria** (ex.: 415, tipo de conteúdo não suportado) também recebem `codigo` (`REQUISICAO_INVALIDA` para 4xx) e `timestamp`, mantendo o formato único.
+
+### Formatos e paginação
+
+- **Datas na saída do JSON** com formato fixo em toda a API, configurado num único lugar (`FormatoDatasJsonModule`): `LocalDate` como `1990-05-05` e `LocalDateTime` como `2027-12-10T08:00:00`, sempre com segundos e sem fração. Na entrada, o JSON aceita o ISO padrão, e os parâmetros de query (`?data=2027-12-10`) usam `spring.mvc.format.date=iso`.
+- **Paginação com `PaginaResponse<T>`** (`conteudo`, `pagina`, `tamanho`, `totalElementos`, `totalPaginas`) em vez de expor o `Page` do Spring, cujo JSON é detalhe interno do framework.
+
 ## O que eu faria com mais tempo
 
 ## Uso de IA
