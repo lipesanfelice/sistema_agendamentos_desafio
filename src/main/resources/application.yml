@@ -1,0 +1,29 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: agenda-exames
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/agenda}
+    username: ${DB_USERNAME:agenda}
+    password: ${DB_PASSWORD:agenda}
+
+  jpa:
+    hibernate:
+      # O schema vem só das migrations do Flyway. O Hibernate apenas confere se as entidades batem com as tabelas.
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration,classpath:db/seed
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
