@@ -82,11 +82,26 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 - **Conflito do paciente em qualquer sala:** a mensagem cita a sala do outro exame ("...entre 09:00 e 09:30 na Sala US 1.").
 - **Concorrência:** a checagem do service não impede que duas requisições simultâneas passem juntas. As `EXCLUDE` constraints do banco garantem a regra, e a violação vira 409 (`CONFLITO`). O service grava com `saveAndFlush`, para que essa violação aconteça dentro do método e da transação.
 
+### Status do agendamento
+
+- **Rota:** `PATCH /agendamentos/{id}/status` com `{"status": "...", "motivoCancelamento": "..."}`. Responde 200 com o agendamento completo: o exemplo do enunciado mostra só `id` e `status`, e a resposta completa contém os dois e evita uma segunda chamada.
+- **Máquina de estados no enum `StatusAgendamento`:** `AGENDADO -> CONFIRMADO | CANCELADO`, `CONFIRMADO -> REALIZADO | CANCELADO`; `REALIZADO` e `CANCELADO` são finais. A regra de transição mora na entidade (`Agendamento.alterarStatus`), não no service.
+- **Transição para o mesmo status é recusada** (ex.: `AGENDADO -> AGENDADO`), como qualquer transição fora da lista.
+- **Status final tem mensagem própria:** tentar sair de `CANCELADO` ou `REALIZADO` responde "Não é possível alterar o status: CANCELADO é um status final." (`STATUS_FINAL`), e não uma "transição inválida" genérica (`TRANSICAO_INVALIDA`, que lista os destinos permitidos).
+- **Motivo:** obrigatório ao cancelar (nulo ou em branco é recusado) e gravado sem os espaços das pontas. Informar um motivo numa transição que não seja para `CANCELADO` é recusado (`MOTIVO_NAO_PERMITIDO`); motivo em branco nesse caso é tratado como ausente.
+- **Todas essas recusas são 422** (pedido bem formado que viola uma regra). Status ausente ou com valor desconhecido é 400.
+- **Cancelar libera o horário** para novos agendamentos. A mudança de status não verifica conflitos, porque nenhuma transição reativa um agendamento cancelado.
+- **Sem regras de data na mudança de status:** o enunciado não pede, então é possível, por exemplo, marcar `REALIZADO` antes do horário do exame (ver "O que eu faria com mais tempo").
+
 ### Formatos e paginação
 
 - **Datas na saída do JSON** com formato fixo em toda a API, configurado num único lugar (`FormatoDatasJsonModule`): `LocalDate` como `1990-05-05` e `LocalDateTime` como `2027-12-10T08:00:00`, sempre com segundos e sem fração. Na entrada, o JSON aceita o ISO padrão, e os parâmetros de query (`?data=2027-12-10`) usam `spring.mvc.format.date=iso`.
 - **Paginação com `PaginaResponse<T>`** (`conteudo`, `pagina`, `tamanho`, `totalElementos`, `totalPaginas`) em vez de expor o `Page` do Spring, cujo JSON é detalhe interno do framework.
 
 ## O que eu faria com mais tempo
+
+- **Regras de data na mudança de status**, que o enunciado não pede e por isso não implementei: só permitir `REALIZADO` depois do início do exame, e impedir cancelar ou confirmar um exame que já passou.
+- **Controle de concorrência otimista (`@Version`) no agendamento:** hoje, duas mudanças de status simultâneas no mesmo agendamento (ex.: uma confirma e outra cancela) seguem a regra "a última gravação vence". Com `@Version`, a segunda receberia 409 e precisaria recarregar o agendamento.
+- **Histórico das mudanças de status** (quem mudou, quando, de qual para qual status), para auditoria.
 
 ## Uso de IA
