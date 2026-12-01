@@ -141,6 +141,15 @@ class GlobalExceptionHandlerTest {
         }
 
         @Test
+        void valorDeTipoErradoEmCampoNumericoInformaOCampo() throws Exception {
+            mockMvc.perform(post("/fake/corpo").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"nome\": \"Ana\", \"dataNascimento\": \"1990-05-05\", \"pacienteId\": \"abc\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.codigo").value("CORPO_INVALIDO"))
+                    .andExpect(jsonPath("$.detail").value("Valor 'abc' inválido para pacienteId."));
+        }
+
+        @Test
         void jsonMalformado() throws Exception {
             mockMvc.perform(post("/fake/corpo").contentType(MediaType.APPLICATION_JSON).content("{\"nome\": "))
                     .andExpect(status().isBadRequest())
@@ -327,7 +336,8 @@ class GlobalExceptionHandlerTest {
                 String nome,
                 @NotNull(message = "A data de nascimento é obrigatória.") LocalDate dataNascimento,
                 StatusAgendamento status,
-                LocalDateTime inicio) {
+                LocalDateTime inicio,
+                Long pacienteId) {
         }
 
         record FakeDatas(LocalDateTime inicio, LocalDate dataNascimento) {
