@@ -1,0 +1,68 @@
+<p-toast />
+
+<main class="pagina">
+  <header class="cabecalho">
+    <h1>Agenda do dia</h1>
+    <p class="subtitulo">{{ data() | date: 'fullDate' }}</p>
+  </header>
+
+  <section class="filtros" aria-label="Filtros">
+    <div class="campo">
+      <label for="data">Data</label>
+      <p-datepicker inputId="data" [ngModel]="data()" (ngModelChange)="aoMudarData($event)"
+                    dateFormat="dd/mm/yy" [showIcon]="true" [readonlyInput]="true" />
+    </div>
+
+    <div class="campo">
+      <label for="sala">Sala</label>
+      <p-select inputId="sala" [options]="salas()" optionLabel="nome" optionValue="id"
+                placeholder="Todas as salas" [showClear]="true" emptyMessage="Nenhuma sala com agendamento neste dia"
+                [ngModel]="salaId()" (ngModelChange)="aoMudarSala($event)" />
+    </div>
+
+    <div class="campo">
+      <label for="status">Status</label>
+      <p-select inputId="status" [options]="statusOpcoes" optionLabel="rotulo" optionValue="valor"
+                placeholder="Todos os status" [showClear]="true"
+                [ngModel]="status()" (ngModelChange)="aoMudarStatus($event)" />
+    </div>
+
+    <p-button label="Ver dia de exemplo (10/12/2027)" icon="pi pi-calendar" severity="secondary" [outlined]="true"
+              (onClick)="verDiaDeExemplo()" />
+  </section>
+
+  <!-- Ordenação fixa pela API (horário de início): nenhuma coluna é ordenável aqui. -->
+  <p-table [value]="agendamentos()" dataKey="id" [lazy]="true" (onLazyLoad)="aoPaginar($event)"
+           [paginator]="true" [first]="primeiro()" [rows]="linhas()" [totalRecords]="totalRegistros()"
+           [rowsPerPageOptions]="[10, 20, 50]" [loading]="carregando()"
+           [showCurrentPageReport]="true" currentPageReportTemplate="{first} a {last} de {totalRecords}"
+           [tableStyle]="{ 'min-width': '52rem' }">
+    <ng-template #header>
+      <tr>
+        <th>Horário</th>
+        <th>Paciente</th>
+        <th>Sala</th>
+        <th>Exame</th>
+        <th>Status</th>
+        <th>Motivo do cancelamento</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-agendamento>
+      <tr>
+        <td class="horario">{{ horario(agendamento.inicio, agendamento.fim) }}</td>
+        <td>{{ agendamento.paciente.nome }}</td>
+        <td>{{ agendamento.sala.nome }}</td>
+        <td>{{ agendamento.tipoExame.nome }} <span class="duracao">({{ agendamento.tipoExame.duracaoMinutos }} min)</span></td>
+        <td><p-tag [value]="rotulo(agendamento.status)" [severity]="cor(agendamento.status)" /></td>
+        <td>{{ agendamento.motivoCancelamento ?? '' }}</td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6" class="vazio">Nenhum agendamento para este dia.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</main>
