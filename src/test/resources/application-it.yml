@@ -1,0 +1,10 @@
+# Perfil dos testes de integração (mvn verify): banco agenda_test do docker compose,
+# separado do banco da aplicação. A URL pode ser trocada pela variável DB_TEST_URL.
+spring:
+  datasource:
+    url: ${DB_TEST_URL:jdbc:postgresql://localhost:5432/agenda_test}
+
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed
+    # Só neste perfil: cada teste apaga o schema e o recria a partir das migrations (IntegracaoBaseIT).
+    clean-disabled: false
