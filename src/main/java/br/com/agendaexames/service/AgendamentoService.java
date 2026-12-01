@@ -15,7 +15,9 @@ import br.com.agendaexames.domain.StatusAgendamento;
 import br.com.agendaexames.domain.TipoExame;
 import br.com.agendaexames.dto.AgendamentoRequest;
 import br.com.agendaexames.dto.AgendamentoResponse;
+import br.com.agendaexames.dto.AlterarStatusRequest;
 import br.com.agendaexames.exception.ConflitoException;
+import br.com.agendaexames.exception.RecursoNaoEncontradoException;
 import br.com.agendaexames.exception.RegraNegocioException;
 import br.com.agendaexames.mapper.AgendamentoMapper;
 import br.com.agendaexames.repository.AgendamentoRepository;
@@ -89,6 +91,25 @@ public class AgendamentoService {
 
         // 7. Converte dentro da transação: paciente, sala e tipo de exame são relações LAZY.
         return AgendamentoMapper.toResponse(salvo);
+    }
+
+    /**
+     * As regras de transição estão na entidade (Agendamento.alterarStatus); aqui só orquestramos.
+     *
+     * Não há save: o agendamento foi carregado nesta transação, então é uma entidade gerenciada pelo JPA.
+     * No commit, o Hibernate compara o estado atual com o que leu do banco (dirty checking) e gera o UPDATE.
+     *
+     * Nenhuma checagem de conflito de horário é necessária: as transições possíveis só mantêm o agendamento
+     * ativo ou o cancelam (o que libera o horário). Nenhuma reativa um cancelado.
+     */
+    @Transactional
+    public AgendamentoResponse alterarStatus(Long id, AlterarStatusRequest request) {
+        Agendamento agendamento = agendamentoRepository.findComRelacoesById(id)
+                .orElseThrow(() -> RecursoNaoEncontradoException.agendamento(id));
+
+        agendamento.alterarStatus(request.status(), request.motivoCancelamento());
+
+        return AgendamentoMapper.toResponse(agendamento);
     }
 
     private static String periodo(Agendamento agendamento) {

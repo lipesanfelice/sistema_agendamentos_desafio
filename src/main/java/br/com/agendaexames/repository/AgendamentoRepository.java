@@ -2,7 +2,9 @@ package br.com.agendaexames.repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,6 +26,13 @@ import br.com.agendaexames.domain.StatusAgendamento;
  * É a mesma regra das EXCLUDE constraints do banco (tsrange '[)' com &&), que cobrem a concorrência.
  */
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
+
+    /**
+     * Busca por id já trazendo paciente, sala e tipo de exame no mesmo SELECT (joins), para montar a resposta
+     * sem consultas extras. "ComRelacoes" é só descrição: o Spring Data deriva a consulta do "ById".
+     */
+    @EntityGraph(attributePaths = { "paciente", "sala", "tipoExame" })
+    Optional<Agendamento> findComRelacoesById(Long id);
 
     @Query("""
             select a from Agendamento a
