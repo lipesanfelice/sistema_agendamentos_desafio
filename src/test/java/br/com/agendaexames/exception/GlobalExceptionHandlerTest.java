@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
@@ -313,6 +314,12 @@ class GlobalExceptionHandlerTest {
 
     // ---------------------------------------------------------------------------------------------
 
+    /**
+     * @TestComponent: a varredura de componentes ignora esta classe, então ela só existe onde é importada
+     * (@Import acima). Sem isto, ela vazaria para os testes de integração: o Spring Boot só ignora sozinho
+     * classes aninhadas em classes com métodos @Test diretos, e aqui todos os testes estão em classes @Nested.
+     */
+    @TestComponent
     @RestController
     @RequestMapping("/fake")
     static class FakeController {
