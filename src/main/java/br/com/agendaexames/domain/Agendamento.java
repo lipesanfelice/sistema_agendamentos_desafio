@@ -1,6 +1,7 @@
 package br.com.agendaexames.domain;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -54,6 +55,28 @@ public class Agendamento {
 
     /** Exigido pelo JPA. */
     protected Agendamento() {
+    }
+
+    private Agendamento(Paciente paciente, Sala sala, TipoExame tipoExame, LocalDateTime inicio, LocalDateTime fim) {
+        this.paciente = paciente;
+        this.sala = sala;
+        this.tipoExame = tipoExame;
+        this.inicio = inicio;
+        this.fim = fim;
+        this.status = StatusAgendamento.AGENDADO;
+    }
+
+    /**
+     * Único jeito de criar um agendamento novo. Garante as regras de formação:
+     * - o início é truncado para minutos (segundos e frações são descartados);
+     * - o fim é calculado: início + duração do tipo de exame (o cliente nunca informa o fim);
+     * - todo agendamento nasce AGENDADO (o status inicial não pode ser escolhido de fora).
+     * As regras que dependem de outros dados (sala ativa, passado, conflitos) ficam no service.
+     */
+    public static Agendamento agendar(Paciente paciente, Sala sala, TipoExame tipoExame, LocalDateTime inicio) {
+        LocalDateTime inicioEmMinutos = inicio.truncatedTo(ChronoUnit.MINUTES);
+        LocalDateTime fim = inicioEmMinutos.plusMinutes(tipoExame.getDuracaoMinutos());
+        return new Agendamento(paciente, sala, tipoExame, inicioEmMinutos, fim);
     }
 
     public Long getId() {
