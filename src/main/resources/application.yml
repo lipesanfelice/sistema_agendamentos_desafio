@@ -34,3 +34,11 @@ spring:
     format:
       date: iso
       date-time: iso
+
+# Documentação da API (ferramenta, não são rotas de negócio): Swagger UI e o JSON OpenAPI.
+springdoc:
+  default-produces-media-type: application/json
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
