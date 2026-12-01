@@ -12,11 +12,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import br.com.agendaexames.dto.SalaRequest;
 import br.com.agendaexames.dto.SalaResponse;
 import br.com.agendaexames.service.SalaService;
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/salas")
-public class SalaController {
+public class SalaController implements SalaApi {
 
     private final SalaService salaService;
 
@@ -28,8 +27,9 @@ public class SalaController {
      * O Location identifica o recurso criado (/salas/{id}), como pede a semântica do 201,
      * mesmo sem rota de leitura: o enunciado não pede GET para este recurso. Ver "Decisões" no README.
      */
+    @Override
     @PostMapping
-    public ResponseEntity<SalaResponse> cadastrar(@Valid @RequestBody SalaRequest request) {
+    public ResponseEntity<SalaResponse> cadastrar(@RequestBody SalaRequest request) {
         SalaResponse response = salaService.cadastrar(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")

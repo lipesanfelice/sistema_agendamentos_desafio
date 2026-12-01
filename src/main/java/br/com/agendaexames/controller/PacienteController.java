@@ -14,11 +14,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import br.com.agendaexames.dto.PacienteRequest;
 import br.com.agendaexames.dto.PacienteResponse;
 import br.com.agendaexames.service.PacienteService;
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/pacientes")
-public class PacienteController {
+public class PacienteController implements PacienteApi {
 
     private final PacienteService pacienteService;
 
@@ -26,8 +25,9 @@ public class PacienteController {
         this.pacienteService = pacienteService;
     }
 
+    @Override
     @PostMapping
-    public ResponseEntity<PacienteResponse> cadastrar(@Valid @RequestBody PacienteRequest request) {
+    public ResponseEntity<PacienteResponse> cadastrar(@RequestBody PacienteRequest request) {
         PacienteResponse response = pacienteService.cadastrar(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -36,6 +36,7 @@ public class PacienteController {
         return ResponseEntity.created(location).body(response);
     }
 
+    @Override
     @GetMapping("/{id}")
     public PacienteResponse buscarPorId(@PathVariable Long id) {
         return pacienteService.buscarPorId(id);

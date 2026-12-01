@@ -21,13 +21,10 @@ import br.com.agendaexames.domain.StatusAgendamento;
 import br.com.agendaexames.dto.AlterarStatusRequest;
 import br.com.agendaexames.dto.PaginaResponse;
 import br.com.agendaexames.service.AgendamentoService;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 
 @RestController
 @RequestMapping("/agendamentos")
-public class AgendamentoController {
+public class AgendamentoController implements AgendamentoApi {
 
     private final AgendamentoService agendamentoService;
 
@@ -36,8 +33,9 @@ public class AgendamentoController {
     }
 
     /** O Location identifica o agendamento criado, mesmo sem rota de leitura por id (ver "Decisões" no README). */
+    @Override
     @PostMapping
-    public ResponseEntity<AgendamentoResponse> criar(@Valid @RequestBody AgendamentoRequest request) {
+    public ResponseEntity<AgendamentoResponse> criar(@RequestBody AgendamentoRequest request) {
         AgendamentoResponse response = agendamentoService.criar(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -47,26 +45,26 @@ public class AgendamentoController {
     }
 
     /** Devolve o agendamento completo (inclui o id e o status, como no exemplo do enunciado). */
+    @Override
     @PatchMapping("/{id}/status")
-    public AgendamentoResponse alterarStatus(@PathVariable Long id, @Valid @RequestBody AlterarStatusRequest request) {
+    public AgendamentoResponse alterarStatus(@PathVariable Long id, @RequestBody AlterarStatusRequest request) {
         return agendamentoService.alterarStatus(id, request);
     }
 
     /**
      * Agenda do dia. Não recebemos um Pageable direto porque ele aceitaria "sort" do cliente, e a ordenação
-     * (início, depois id) é regra fixa. As anotações @Min/@Max são validadas pelo próprio Spring MVC
-     * (validação de métodos nativa do Spring 6.1+), sem precisar de @Validated na classe.
+     * (início, depois id) é regra fixa. Os limites de page e size (@Min/@Max) estão declarados em
+     * AgendamentoApi (ver lá o porquê) e são validados pelo próprio Spring MVC (validação de
+     * métodos nativa do Spring 6.1+), sem precisar de @Validated na classe.
      */
+    @Override
     @GetMapping
     public PaginaResponse<AgendamentoResponse> listarAgendaDoDia(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
             @RequestParam(required = false) Long salaId,
             @RequestParam(required = false) StatusAgendamento status,
-            @RequestParam(defaultValue = "0")
-            @Min(value = 0, message = "A página deve ser maior ou igual a 0.") int page,
-            @RequestParam(defaultValue = "20")
-            @Min(value = 1, message = "O tamanho da página deve ser no mínimo 1.")
-            @Max(value = 100, message = "O tamanho da página deve ser no máximo 100.") int size) {
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         return agendamentoService.listarAgendaDoDia(data, salaId, status, page, size);
     }
 }
