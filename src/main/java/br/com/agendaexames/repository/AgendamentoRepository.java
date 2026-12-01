@@ -4,10 +4,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.lang.Nullable;
 
 import br.com.agendaexames.domain.Agendamento;
 import br.com.agendaexames.domain.StatusAgendamento;
@@ -25,7 +30,16 @@ import br.com.agendaexames.domain.StatusAgendamento;
  *
  * É a mesma regra das EXCLUDE constraints do banco (tsrange '[)' com &&), que cobrem a concorrência.
  */
-public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
+public interface AgendamentoRepository extends JpaRepository<Agendamento, Long>, JpaSpecificationExecutor<Agendamento> {
+
+    /**
+     * Agenda do dia: mesma consulta do JpaSpecificationExecutor, mas trazendo paciente, sala e tipo de exame
+     * no mesmo SELECT (joins), em vez de 3 consultas extras por agendamento da página (N+1).
+     * São relações ToOne: cada agendamento continua sendo uma linha só, então LIMIT/OFFSET seguem no banco.
+     */
+    @Override
+    @EntityGraph(attributePaths = { "paciente", "sala", "tipoExame" })
+    Page<Agendamento> findAll(@Nullable Specification<Agendamento> spec, Pageable pageable);
 
     /**
      * Busca por id já trazendo paciente, sala e tipo de exame no mesmo SELECT (joins), para montar a resposta
