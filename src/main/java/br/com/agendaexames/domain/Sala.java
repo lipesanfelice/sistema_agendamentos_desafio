@@ -26,6 +26,14 @@ public class Sala {
     protected Sala() {
     }
 
+    /**
+     * Cria uma sala com o nome sem espaços nas pontas. "ativa" é opcional no cadastro: nula vira true.
+     */
+    public Sala(String nome, Boolean ativa) {
+        this.nome = nome.trim();
+        this.ativa = ativa == null || ativa;
+    }
+
     public Long getId() {
         return id;
     }
