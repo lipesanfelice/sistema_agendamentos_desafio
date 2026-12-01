@@ -65,6 +65,23 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 - **Nome do tipo de exame obrigatório e sem unicidade**, porque o enunciado não pede. A duração positiva é garantida em três lugares: no DTO (`@Positive`, 400 com mensagem clara), na entidade (`IllegalArgumentException`, para que nunca exista em memória um tipo de exame inválido) e no banco (`CHECK`).
 - **Header `Location` em todo 201, mesmo sem rota de leitura.** `POST /salas` devolve `Location: /salas/{id}` e `POST /tipos-exame` devolve `Location: /tipos-exame/{id}`, embora não exista `GET` para eles. Pela RFC 9110, o `Location` de um 201 *identifica* o recurso criado, não promete que ele pode ser lido. Sem o header, a RFC diz que o recurso criado seria a própria URI da requisição (`/salas`), o que seria incorreto. Assim todo `POST` da API se comporta igual. Se um dia houver `GET /salas/{id}`, o link passa a funcionar sem mudar o contrato.
 
+### Criação de agendamentos
+
+- **O fim é sempre calculado no servidor** (início + duração do tipo de exame); o request não tem campo `fim`. Todo agendamento nasce `AGENDADO`: a única forma de criar um é a fábrica `Agendamento.agendar(...)`, que não recebe status.
+- **Datas sem fuso (`LocalDateTime`), interpretadas no horário da clínica** (`America/Sao_Paulo`). Segundos e frações do início são descartados (`08:30:45` vira `08:30:00`). Todas as validações usam o horário já truncado, que é o que será gravado.
+- **"Não agendar no passado" é regra de negócio (422), validada no service com o `Clock`**, e não com `@Future` no DTO, para ter código e status próprios. Começar exatamente no instante atual é permitido.
+- **Ordem das validações:**
+  1. Paciente, sala e tipo de exame existem (404).
+  2. A sala está ativa (422).
+  3. O início não está no passado (422).
+  4. Não há conflito na sala (409).
+  5. Não há conflito do paciente (409).
+
+  As validações baratas e que só dependem do próprio pedido vêm antes das que consultam outros agendamentos. Em conflito, só o primeiro problema é informado.
+- **Sobreposição:** dois intervalos semiabertos `[inicio, fim)` se sobrepõem quando `existente.inicio < novo.fim` e `existente.fim > novo.inicio`. Encostar (`fim == inicio`) não é conflito, e agendamentos cancelados não contam. Quando há mais de um conflito, a mensagem cita o de início mais cedo.
+- **Conflito do paciente em qualquer sala:** a mensagem cita a sala do outro exame ("...entre 09:00 e 09:30 na Sala US 1.").
+- **Concorrência:** a checagem do service não impede que duas requisições simultâneas passem juntas. As `EXCLUDE` constraints do banco garantem a regra, e a violação vira 409 (`CONFLITO`). O service grava com `saveAndFlush`, para que essa violação aconteça dentro do método e da transação.
+
 ### Formatos e paginação
 
 - **Datas na saída do JSON** com formato fixo em toda a API, configurado num único lugar (`FormatoDatasJsonModule`): `LocalDate` como `1990-05-05` e `LocalDateTime` como `2027-12-10T08:00:00`, sempre com segundos e sem fração. Na entrada, o JSON aceita o ISO padrão, e os parâmetros de query (`?data=2027-12-10`) usam `spring.mvc.format.date=iso`.
