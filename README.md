@@ -93,6 +93,17 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 - **Cancelar libera o horário** para novos agendamentos. A mudança de status não verifica conflitos, porque nenhuma transição reativa um agendamento cancelado.
 - **Sem regras de data na mudança de status:** o enunciado não pede, então é possível, por exemplo, marcar `REALIZADO` antes do horário do exame (ver "O que eu faria com mais tempo").
 
+### Agenda do dia
+
+- **Rota:** `GET /agendamentos?data=2027-12-10&salaId=1&status=AGENDADO&page=0&size=20`. A `data` é obrigatória (400 se ausente); `salaId` e `status` são filtros opcionais.
+- **"Do dia"** é `inicio >= data 00:00` e `inicio < data+1 00:00`. Compara a coluna diretamente com os dois limites, o que permite usar os índices em `(inicio)` e `(sala_id, inicio)`. Converter `inicio` para data no SQL impediria isso.
+- **Sem filtro de status, todos os status aparecem, inclusive `CANCELADO`** (como no cenário 12 do enunciado).
+- **Ordenação fixa por início e, no empate, por id**, para a paginação ser estável. O cliente escolhe só a página e o tamanho: a rota não recebe um `Pageable`, porque ele aceitaria `sort` de fora (um `?sort=` é ignorado).
+- **Paginação:** `page` padrão 0 (mínimo 0), `size` padrão 20 (mínimo 1, máximo 100). Valores fora dos limites são recusados com 400, e não ajustados em silêncio.
+- **`salaId` inexistente devolve página vazia (200)**, e não 404: é um filtro, não a busca de uma sala.
+- **Filtros com JPA Specifications** (`AgendamentoSpecs`): cada filtro só entra no `WHERE` quando é informado, em vez de uma consulta fixa com `(:salaId IS NULL OR ...)`.
+- **Sem N+1:** paciente, sala e tipo de exame vêm no mesmo `SELECT` da página (`@EntityGraph`), e a contagem para o total roda separada e sem joins (e só quando necessária).
+
 ### Formatos e paginação
 
 - **Datas na saída do JSON** com formato fixo em toda a API, configurado num único lugar (`FormatoDatasJsonModule`): `LocalDate` como `1990-05-05` e `LocalDateTime` como `2027-12-10T08:00:00`, sempre com segundos e sem fração. Na entrada, o JSON aceita o ISO padrão, e os parâmetros de query (`?data=2027-12-10`) usam `spring.mvc.format.date=iso`.
