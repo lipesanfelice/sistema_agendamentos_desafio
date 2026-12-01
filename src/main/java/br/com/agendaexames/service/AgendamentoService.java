@@ -2,6 +2,8 @@ package br.com.agendaexames.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,15 +11,19 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.agendaexames.domain.Agendamento;
 import br.com.agendaexames.domain.Paciente;
 import br.com.agendaexames.domain.Sala;
+import br.com.agendaexames.domain.StatusAgendamento;
 import br.com.agendaexames.domain.TipoExame;
 import br.com.agendaexames.dto.AgendamentoRequest;
 import br.com.agendaexames.dto.AgendamentoResponse;
+import br.com.agendaexames.exception.ConflitoException;
 import br.com.agendaexames.exception.RegraNegocioException;
 import br.com.agendaexames.mapper.AgendamentoMapper;
 import br.com.agendaexames.repository.AgendamentoRepository;
 
 @Service
 public class AgendamentoService {
+
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     private final AgendamentoRepository agendamentoRepository;
     private final PacienteService pacienteService;
@@ -35,7 +41,8 @@ public class AgendamentoService {
     }
 
     /**
-     * Ordem das validações: existência (404) -> sala ativa (422) -> passado (422).
+     * Ordem das validações: existência (404) -> sala ativa (422) -> passado (422) -> conflito na sala (409)
+     * -> conflito do paciente (409). As baratas e que não dependem de outros agendamentos vêm primeiro.
      */
     @Transactional
     public AgendamentoResponse criar(AgendamentoRequest request) {
@@ -58,11 +65,33 @@ public class AgendamentoService {
             throw new RegraNegocioException("AGENDAMENTO_NO_PASSADO", "Não é permitido agendar no passado.");
         }
 
-        // 4. Grava. O flush envia o INSERT agora: se houver sobreposição de horário, a EXCLUDE constraint do banco
-        // dispara aqui e o handler devolve 409.
+        // 4. Sem sobreposição na mesma sala (cancelados não contam).
+        List<Agendamento> conflitosNaSala = agendamentoRepository.buscarConflitosNaSala(
+                sala.getId(), agendamento.getInicio(), agendamento.getFim(), StatusAgendamento.CANCELADO);
+        if (!conflitosNaSala.isEmpty()) {
+            Agendamento conflito = conflitosNaSala.get(0);
+            throw new ConflitoException("CONFLITO_SALA", "A " + sala.getNome() + " já tem um exame entre "
+                    + periodo(conflito) + ".");
+        }
+
+        // 5. Sem sobreposição para o mesmo paciente, em qualquer sala (cancelados não contam).
+        List<Agendamento> conflitosDoPaciente = agendamentoRepository.buscarConflitosDoPaciente(
+                paciente.getId(), agendamento.getInicio(), agendamento.getFim(), StatusAgendamento.CANCELADO);
+        if (!conflitosDoPaciente.isEmpty()) {
+            Agendamento conflito = conflitosDoPaciente.get(0);
+            throw new ConflitoException("CONFLITO_PACIENTE", "O paciente " + paciente.getNome()
+                    + " já tem um exame entre " + periodo(conflito) + " na " + conflito.getSala().getNome() + ".");
+        }
+
+        // 6. Grava. O flush envia o INSERT agora: se uma requisição concorrente gravou um horário conflitante
+        // depois da nossa checagem, a EXCLUDE constraint do banco dispara aqui e o handler devolve 409.
         Agendamento salvo = agendamentoRepository.saveAndFlush(agendamento);
 
-        // 5. Converte dentro da transação: paciente, sala e tipo de exame são relações LAZY.
+        // 7. Converte dentro da transação: paciente, sala e tipo de exame são relações LAZY.
         return AgendamentoMapper.toResponse(salvo);
+    }
+
+    private static String periodo(Agendamento agendamento) {
+        return agendamento.getInicio().format(HORA) + " e " + agendamento.getFim().format(HORA);
     }
 }
