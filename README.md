@@ -191,6 +191,102 @@ Unitários e integração, com o banco no ar (`docker compose up -d` na opção 
   - `RestricoesBancoIT`: as constraints `EXCLUDE` do banco barrando sobreposições, inclusive com requisições simultâneas (exatamente uma é criada; as outras recebem 409).
   - `OpenApiIT`: a documentação expõe exatamente as rotas de negócio do enunciado.
 
+### Exemplos de testes unitários
+
+| Teste | O que verifica |
+|---|---|
+| `CpfTest.aceitaCpfsValidosComESemMascara` | `52998224725` e `168.995.350-09` são aceitos, com ou sem máscara |
+| `CpfTest.recusaCpfsInvalidos` | Recusa dígito verificador errado (`529.982.247-26`), todos os dígitos iguais (`111.111.111-11`), 10 ou 12 dígitos, letra, espaço ou barra, nulo e vazio |
+| `StatusAgendamentoTest.podeTransicionarPara` | As 16 combinações de status de origem x destino; só 4 são permitidas |
+| `AgendamentoTest.canceladoEFinal` | `CANCELADO -> CONFIRMADO` é recusado com "CANCELADO é um status final", e o agendamento não muda |
+| `AgendamentoTest.cancelarSemMotivo` | Cancelar com motivo nulo, vazio ou só com espaços é recusado (`MOTIVO_OBRIGATORIO`) |
+| `AgendamentoServiceTest.calculaOFimNasceAgendadoEGrava` | 08:30 + Raio-X de 15 min termina às 08:45; o agendamento nasce `AGENDADO` |
+| `AgendamentoServiceTest.truncaOsSegundosDoInicio` | Início `08:30:45` é gravado como `08:30:00` |
+| `AgendamentoServiceTest.umMinutoAntesDeAgoraEPassado` / `exatamenteAgoraEPermitido` | Com o relógio fixo em 01/12/2026 10:00: 09:59 é recusado como passado; 10:00 é aceito |
+| `AgendamentoServiceTest.conflitoNaSala` | Recusa com "A Sala RX 1 já tem um exame entre 08:00 e 08:15." e não grava nada |
+| `AgendamentoServiceTest.conflitoDoPacienteCitaASalaDoOutroExame` | A mensagem cita a sala do outro exame ("...entre 09:00 e 09:30 na Sala US 1.") |
+| `PacienteServiceTest.recusaCpfDuplicadoMesmoComMascara` | `168.995.350-09` conflita com o `16899535009` já cadastrado (409) |
+| `SalaServiceTest.recusaNomeDuplicadoComCaixaDiferente` | `"  sala rx 1 "` conflita com `"Sala RX 1"` |
+| `AgendamentoControllerTest.criarDevolve201ComLocationECorpoNoFormatoDoEnunciado` | O JSON de resposta é exatamente o do enunciado (comparação estrita, campo a campo) |
+| `AgendamentoControllerTest.agendaDoDiaComTamanhoForaDosLimitesDevolve400` | `size=0` e `size=101` devolvem 400 com a lista de erros |
+| `GlobalExceptionHandlerTest.erroInesperadoVira500SemVazarDetalhes` | Um erro inesperado vira 500 com mensagem genérica, sem detalhes internos na resposta |
+
+Exemplo de código (`CpfTest`): um teste parametrizado roda o mesmo teste para cada valor da lista.
+
+```java
+@ParameterizedTest
+@NullAndEmptySource
+@ValueSource(strings = {
+        "529.982.247-26", // dígito verificador errado (o certo é 25)
+        "111.111.111-11", // todos os dígitos iguais
+        "1234567890",     // 10 dígitos
+        "529.982.247-2A", // letra
+        " " })
+void recusaCpfsInvalidos(String cpf) {
+    assertThat(Cpf.isValido(cpf)).isFalse();
+}
+```
+
+### Exemplos de testes de integração
+
+**`CenariosEnunciadoIT`** tem um teste para cada cenário do JSON de exemplo do enunciado. O nome de cada teste (`@DisplayName`) é o nome do cenário:
+
+1. Agendar no horário de um agendamento cancelado: 201, id 5, fim 08:45
+2. Conflito de horário na mesma sala: 409
+3. Paciente com dois exames ao mesmo tempo em salas diferentes: 409
+4. Agendar em sala inativa: 422
+5. Agendar no passado: 422
+6. Cadastrar paciente com CPF inválido: 400
+7. Cadastrar paciente com CPF já existente (com máscara): 409
+8. Cadastrar paciente válido: 201, e o CPF foi gravado só com números no banco
+9. Confirmar um agendamento: 200, e o status mudou no banco
+10. Transição de status inválida: 422
+11. Cancelar sem motivo: 422
+12. Agenda do dia na Sala RX 1: 200, ids 1, 2 e 4, com o JSON inteiro igual ao do enunciado
+
+Exemplo de código (cenário 4): a requisição passa pela API inteira, até o PostgreSQL.
+
+```java
+@Test
+@DisplayName("Agendar em sala inativa")
+void cenario04() throws Exception {
+    post("/agendamentos", """
+            { "pacienteId": 1, "salaId": 4, "tipoExameId": 1, "inicio": "2027-12-10T10:00:00" }""")
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$.codigo").value("SALA_INATIVA"))
+            .andExpect(jsonPath("$.detail").value("A Sala RX 2 está inativa."));
+}
+```
+
+Outros exemplos:
+
+| Teste | O que verifica no banco real |
+|---|---|
+| `AgendamentoRepositoryIT.buscarConflitosNaSala` | Na Sala RX 1 (08:00–08:15, 08:15–08:30 e o cancelado 08:30–08:45): 07:45–08:00 (encosta antes) não conflita; 08:30–08:45 (horário do cancelado) não conflita; 08:10–08:25 conflita com os dois primeiros; 07:00–10:00 conflita com todos, menos o cancelado |
+| `AgendamentoRepositoryIT.exameCanceladoDoPacienteNaoConta` | O exame cancelado de um paciente não impede outro exame dele no mesmo horário |
+| `AgendamentoRepositoryIT.limitesDoDiaIncluemAMeiaNoiteDoDiaEExcluemADoDiaSeguinte` | Um exame às 00:00 de 10/12 aparece na agenda do dia 10; um às 00:00 de 11/12, não |
+| `AgendamentoRepositoryIT.mesmoInicioEmSalasDiferentesDesempataPeloId` | Exames no mesmo horário em salas diferentes saem ordenados pelo id |
+| `RestricoesBancoIT.sobreposicaoNaMesmaSalaViolaAConstraintDaSala` | Gravando direto no repositório, sem passar pelo service, o banco barra a sobreposição (`ex_agendamento_sala_sobreposicao`) |
+| `RestricoesBancoIT.sobreposicaoComUmCanceladoEPermitida` | O banco aceita um agendamento no horário de um cancelado |
+| `RestricoesBancoIT.requisicoesSimultaneasParaOMesmoHorarioCriamUmaSo` | 4 requisições ao mesmo tempo para o mesmo horário: exatamente 1 criada (201) e 3 recusadas (409) |
+| `OpenApiIT.documentaAsRotasDoEnunciado` | A documentação Swagger tem exatamente as 7 rotas de negócio |
+
+### Como rodar um teste específico
+
+Uma classe de testes unitários:
+
+```bash
+./mvnw test -Dtest=CpfTest
+```
+
+Uma classe de testes de integração, sem rodar os unitários (com o banco no ar):
+
+```bash
+./mvnw verify -Dtest=nenhum -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=CenariosEnunciadoIT
+```
+
+No PowerShell, coloque cada parâmetro `-D...` entre aspas, porque o PowerShell separa o texto no ponto; por exemplo: `.\mvnw.cmd test "-Dtest=CpfTest"`. Para ver o relatório de cada teste, abra os arquivos em `target/surefire-reports` (unitários) e `target/failsafe-reports` (integração).
+
 No Windows, use `.\mvnw.cmd test` e `.\mvnw.cmd verify`. Se o banco não estiver no ar, os testes de integração falham logo no início com a mensagem "Os testes de integração precisam do PostgreSQL local em ...". O banco `agenda_test` vem da opção B (comandos acima) ou, na opção A, do script `docker/init/01-create-test-db.sql`, que roda quando o volume do Docker é criado (se o volume já existia antes desse script, recrie-o com `docker compose down -v`).
 
 Os testes da tela ficam em `frontend/` (`npm test -- --watch=false`).
