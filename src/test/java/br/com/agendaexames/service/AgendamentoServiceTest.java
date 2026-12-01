@@ -58,7 +58,7 @@ import br.com.agendaexames.repository.TipoExameRepository;
  *
  * O que estes testes NÃO cobrem: a semântica da sobreposição (encostar não conflita, cancelado não conta)
  * está na query JPQL, que aqui é mockada. Ela é verificada contra o PostgreSQL real nos testes de
- * integração (fase 8). Aqui verificamos que o service chama as consultas com os parâmetros certos
+ * integração (AgendamentoRepositoryIT). Aqui verificamos que o service chama as consultas com os parâmetros certos
  * (início truncado, fim calculado e CANCELADO) e reage corretamente ao que elas devolvem.
  */
 @ExtendWith(MockitoExtension.class)

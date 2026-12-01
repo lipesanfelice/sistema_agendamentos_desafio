@@ -82,7 +82,7 @@
                 </configuration>
             </plugin>
 
-            <!-- Testes de integração: "mvn verify" roda *IT.java contra o PostgreSQL local (fase 8). -->
+            <!-- Testes de integração: "mvn verify" roda *IT.java contra o PostgreSQL local (docker compose up -d). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
