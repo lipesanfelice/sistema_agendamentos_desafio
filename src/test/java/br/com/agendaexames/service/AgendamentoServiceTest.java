@@ -34,6 +34,7 @@ import br.com.agendaexames.domain.StatusAgendamento;
 import br.com.agendaexames.domain.TipoExame;
 import br.com.agendaexames.dto.AgendamentoRequest;
 import br.com.agendaexames.dto.AgendamentoResponse;
+import br.com.agendaexames.dto.AlterarStatusRequest;
 import br.com.agendaexames.exception.ConflitoException;
 import br.com.agendaexames.exception.RecursoNaoEncontradoException;
 import br.com.agendaexames.exception.RegraNegocioException;
@@ -277,6 +278,52 @@ class AgendamentoServiceTest {
                     .hasMessage("O paciente Carla Mendes Souza já tem um exame entre 09:00 e 09:30 na Sala US 1.")
                     .extracting("codigo").isEqualTo("CONFLITO_PACIENTE");
             verify(agendamentoRepository, never()).saveAndFlush(any());
+        }
+    }
+
+
+    @Nested
+    class AlterarStatus {
+
+        @Test
+        void agendamentoInexistente() {
+            when(agendamentoRepository.findComRelacoesById(99L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> agendamentoService.alterarStatus(99L,
+                    new AlterarStatusRequest(StatusAgendamento.CONFIRMADO, null)))
+                    .isInstanceOf(RecursoNaoEncontradoException.class)
+                    .hasMessage("Agendamento 99 não encontrado.");
+        }
+
+        @Test
+        void sucessoDevolveOAgendamentoComONovoStatusSemChamarSave() {
+            // Cenário 9: agendamento 1 (AGENDADO) passa para CONFIRMADO.
+            Agendamento agendamento = Agendamento.agendar(ana, salaRx1, raioX, DIA_DOS_EXAMES.withHour(8));
+            ReflectionTestUtils.setField(agendamento, "id", 1L);
+            when(agendamentoRepository.findComRelacoesById(1L)).thenReturn(Optional.of(agendamento));
+
+            AgendamentoResponse response = agendamentoService.alterarStatus(1L,
+                    new AlterarStatusRequest(StatusAgendamento.CONFIRMADO, null));
+
+            assertThat(response.id()).isEqualTo(1L);
+            assertThat(response.status()).isEqualTo(StatusAgendamento.CONFIRMADO);
+            assertThat(response.paciente().nome()).isEqualTo("Ana Paula Rocha");
+            assertThat(agendamento.getStatus()).isEqualTo(StatusAgendamento.CONFIRMADO);
+            // Quem grava é o dirty checking do JPA no commit, não uma chamada explícita.
+            verify(agendamentoRepository, never()).save(any());
+            verify(agendamentoRepository, never()).saveAndFlush(any());
+        }
+
+        @Test
+        void recusaDaEntidadeChegaAoChamador() {
+            Agendamento agendamento = Agendamento.agendar(carla, salaUs1, raioX, DIA_DOS_EXAMES.withHour(9));
+            when(agendamentoRepository.findComRelacoesById(3L)).thenReturn(Optional.of(agendamento));
+
+            assertThatThrownBy(() -> agendamentoService.alterarStatus(3L,
+                    new AlterarStatusRequest(StatusAgendamento.CANCELADO, null)))
+                    .isInstanceOf(RegraNegocioException.class)
+                    .hasMessage("O cancelamento exige um motivo.");
+            assertThat(agendamento.getStatus()).isEqualTo(StatusAgendamento.AGENDADO);
         }
     }
 
