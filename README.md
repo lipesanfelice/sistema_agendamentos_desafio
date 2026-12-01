@@ -20,33 +20,53 @@ Não usa Lombok nem MapStruct (ver [Decisões](#decisões)).
 
 ## Como subir o banco e rodar a aplicação
 
-**Pré-requisitos:** Java 21 e Docker (com Docker Compose). O Maven não precisa estar instalado: o projeto usa o Maven Wrapper.
+### 1. Programas necessários
 
-1. Suba o PostgreSQL (container `agenda-exames-db`, porta 5432, banco/usuário/senha `agenda`):
+| Programa | Para quê | Obrigatório? |
+|---|---|---|
+| **Java 21** (JDK) | compilar e rodar a API | Sim |
+| **PostgreSQL 16**, por uma das duas opções abaixo | banco de dados | Sim |
+| ↳ Opção A: **Docker Desktop** (recomendada) | sobe o PostgreSQL num container, já configurado | uma das duas |
+| ↳ Opção B: **PostgreSQL instalado na máquina** | quando o Docker não puder ser usado (ex.: virtualização desligada) | uma das duas |
+| **Node.js LTS** | só para a tela em Angular (`frontend/`) | Não |
+
+O Maven **não** precisa ser instalado: o Maven Wrapper (`mvnw`) baixa o Maven e todas as bibliotecas do projeto na primeira execução, e o `npm install` faz o mesmo para a tela.
+
+**No Windows, dá para instalar tudo pelo terminal com o `winget`** (um comando por programa; depois de instalar, feche e abra de novo o terminal e o VS Code, para eles enxergarem os novos programas):
+
+```bash
+winget install EclipseAdoptium.Temurin.21.JDK
+```
+
+Opção A, Docker Desktop:
+
+```bash
+winget install Docker.DockerDesktop
+```
+
+Opção B, PostgreSQL. O `--interactive` abre o instalador para você definir a senha do usuário `postgres`; mantenha a porta 5432:
+
+```bash
+winget install PostgreSQL.PostgreSQL.16 --interactive
+```
+
+Só para a tela:
+
+```bash
+winget install OpenJS.NodeJS.LTS
+```
+
+No Mac e no Linux, use os instaladores oficiais: [JDK 21 (Adoptium)](https://adoptium.net/), [Docker Desktop](https://www.docker.com/products/docker-desktop/), [PostgreSQL](https://www.postgresql.org/download/) e [Node.js](https://nodejs.org/).
+
+### 2a. Banco pela opção A: Docker Desktop (recomendada)
+
+Abra o Docker Desktop e espere aparecer **"Engine running"**. Na pasta do projeto, suba o PostgreSQL (container `agenda-exames-db`, porta 5432, banco/usuário/senha `agenda`; o banco `agenda_test`, dos testes de integração, é criado junto):
 
 ```bash
 docker compose up -d
 ```
 
-2. Rode a aplicação (no Windows, use `mvnw.cmd spring-boot:run`):
-
-```bash
-./mvnw spring-boot:run
-```
-
-A API sobe em http://localhost:8080. Na subida, o Flyway cria o schema (`src/main/resources/db/migration`) e carrega a massa inicial do enunciado (`src/main/resources/db/seed`): 4 pacientes, 4 salas (a Sala RX 2 inativa), 3 tipos de exame e 4 agendamentos em 10/12/2027.
-
-**Variáveis de ambiente aceitas** (todas opcionais; os valores padrão funcionam com o `docker compose` acima):
-
-| Variável | Padrão | Uso |
-|---|---|---|
-| `DB_URL` | `jdbc:postgresql://localhost:5432/agenda` | URL do banco da aplicação |
-| `DB_USERNAME` | `agenda` | usuário do banco |
-| `DB_PASSWORD` | `agenda` | senha do banco |
-| `DB_PORT` | `5432` | porta publicada pelo `docker compose` (se a 5432 estiver ocupada) |
-| `DB_TEST_URL` | `jdbc:postgresql://localhost:5432/agenda_test` | URL do banco dos testes de integração |
-
-**Recriar o banco do zero** (volta à massa inicial; o `-v` apaga o volume com os dados):
+Para recriar o banco do zero e voltar à massa inicial (o `-v` apaga os dados):
 
 ```bash
 docker compose down -v
@@ -56,17 +76,62 @@ docker compose down -v
 docker compose up -d
 ```
 
-**Rodar sem a massa inicial** (num banco novo): o Flyway lê o schema e a massa de pastas separadas, então basta apontar só para a do schema:
+O Docker Desktop no Windows exige a **virtualização ligada na BIOS/UEFI** do computador (Intel VT-x ou AMD-V/SVM). Sem ela, use a opção B.
+
+### 2b. Banco pela opção B: PostgreSQL instalado na máquina
+
+Com o PostgreSQL 16 instalado na porta 5432, abra o **SQL Shell (psql)** (no Windows, pelo menu Iniciar), entre com o usuário `postgres` e a senha definida na instalação, e crie o usuário e os bancos do projeto:
+
+```sql
+CREATE USER agenda WITH PASSWORD 'agenda';
+CREATE DATABASE agenda OWNER agenda;
+CREATE DATABASE agenda_test OWNER agenda;
+```
+
+Pronto: a aplicação já usa esses valores por padrão, sem nenhuma configuração extra. As tabelas e a massa inicial são criadas pela própria aplicação ao subir. Para recriar o banco do zero, ainda no psql como `postgres` (com a aplicação parada):
+
+```sql
+DROP DATABASE agenda;
+CREATE DATABASE agenda OWNER agenda;
+```
+
+### 3. Rodar a aplicação
+
+Mac/Linux:
+
+```bash
+./mvnw spring-boot:run
+```
+
+Windows (PowerShell ou CMD):
+
+```bash
+.\mvnw.cmd spring-boot:run
+```
+
+Quando aparecer `Started AgendaExamesApplication`, a API está em http://localhost:8080 (documentação interativa em http://localhost:8080/swagger-ui.html). Na subida, o Flyway cria o schema (`src/main/resources/db/migration`) e carrega a massa inicial do enunciado (`src/main/resources/db/seed`): 4 pacientes, 4 salas (a Sala RX 2 inativa), 3 tipos de exame e 4 agendamentos em 10/12/2027.
+
+**Variáveis de ambiente aceitas** (todas opcionais; os valores padrão funcionam com as duas opções acima):
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/agenda` | URL do banco da aplicação |
+| `DB_USERNAME` | `agenda` | usuário do banco |
+| `DB_PASSWORD` | `agenda` | senha do banco |
+| `DB_PORT` | `5432` | porta publicada pelo `docker compose` (se a 5432 estiver ocupada) |
+| `DB_TEST_URL` | `jdbc:postgresql://localhost:5432/agenda_test` | URL do banco dos testes de integração |
+
+**Rodar sem a massa inicial** (num banco novo): o Flyway lê o schema e a massa de pastas separadas, então basta apontar só para a do schema (Mac/Linux; no PowerShell, defina antes `$env:SPRING_FLYWAY_LOCATIONS="classpath:db/migration"`):
 
 ```bash
 SPRING_FLYWAY_LOCATIONS=classpath:db/migration ./mvnw spring-boot:run
 ```
 
-Num banco que já recebeu a massa, os dados dela continuam lá (o Flyway não desfaz migrations já aplicadas); para começar sem dados, recrie o banco antes (`docker compose down -v`).
+Num banco que já recebeu a massa, os dados dela continuam lá (o Flyway não desfaz migrations já aplicadas); para começar sem dados, recrie o banco antes.
 
-### Tela da agenda (opcional)
+### 4. Tela da agenda (opcional)
 
-Uma tela em Angular + PrimeNG mostra a agenda do dia e filtra por sala e por status. Com a API rodando, e com Node.js LTS instalado:
+Uma tela em Angular + PrimeNG mostra a agenda do dia e filtra por sala e por status. Com a API rodando num terminal, abra **outro terminal** e rode:
 
 ```bash
 cd frontend
@@ -82,20 +147,32 @@ npm start
 
 Abra http://localhost:4200 e clique em "Ver dia de exemplo (10/12/2027)". Detalhes em [`frontend/README.md`](frontend/README.md).
 
+### Problemas comuns
+
+| Erro | Causa e solução |
+|---|---|
+| `failed to connect to the docker API ... dockerDesktopLinuxEngine` | O Docker Desktop não está aberto. Abra-o e espere o "Engine running". |
+| Docker Desktop: "Virtualization is disabled in firmware" | Ligue a virtualização na BIOS/UEFI (Intel VT-x ou AMD-V/SVM) ou use a opção B. |
+| `./mvnw` não é reconhecido no Windows | No PowerShell e no CMD, use `.\mvnw.cmd`. |
+| `release version 21 not supported` ou `JAVA_HOME` não definido | Instale o JDK 21 e reabra o terminal; confira com `java -version`. |
+| `password authentication failed for user "agenda"` | Outro PostgreSQL já usa a porta 5432 e a aplicação está falando com ele. Crie o usuário e os bancos nele (opção B) ou suba o do Docker em outra porta (`DB_PORT=5433`) e aponte `DB_URL` para ela. |
+| `npm` não é reconhecido | Instale o Node.js LTS e reabra o VS Code. |
+| `npm.ps1 não pode ser carregado ... execução de scripts foi desabilitada` | Rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` uma vez, ou use `npm.cmd install` e `npm.cmd start`. |
+
 ## Como rodar os testes
 
 | Comando | O que roda | Precisa do banco? |
 |---|---|---|
 | `./mvnw test` | 166 testes unitários (`*Test.java`) | Não |
-| `./mvnw verify` | Os unitários e depois 36 testes de integração (`*IT.java`), no banco `agenda_test` | Sim: rode `docker compose up -d` antes |
+| `./mvnw verify` | Os unitários e depois 36 testes de integração (`*IT.java`), no banco `agenda_test` | Sim: o PostgreSQL da opção A ou B precisa estar no ar |
+
+Só os unitários (não precisa de banco):
 
 ```bash
 ./mvnw test
 ```
 
-```bash
-docker compose up -d
-```
+Unitários e integração, com o banco no ar (`docker compose up -d` na opção A, ou o PostgreSQL da opção B rodando):
 
 ```bash
 ./mvnw verify
@@ -114,7 +191,7 @@ docker compose up -d
   - `RestricoesBancoIT`: as constraints `EXCLUDE` do banco barrando sobreposições, inclusive com requisições simultâneas (exatamente uma é criada; as outras recebem 409).
   - `OpenApiIT`: a documentação expõe exatamente as rotas de negócio do enunciado.
 
-Se o banco não estiver no ar, os testes de integração falham logo no início com a mensagem "Os testes de integração precisam do PostgreSQL local em ...". O banco `agenda_test` é criado pelo script `docker/init/01-create-test-db.sql` na primeira vez que o volume do Docker é criado. Se o volume já existia antes desse script, recrie-o com `docker compose down -v`.
+No Windows, use `.\mvnw.cmd test` e `.\mvnw.cmd verify`. Se o banco não estiver no ar, os testes de integração falham logo no início com a mensagem "Os testes de integração precisam do PostgreSQL local em ...". O banco `agenda_test` vem da opção B (comandos acima) ou, na opção A, do script `docker/init/01-create-test-db.sql`, que roda quando o volume do Docker é criado (se o volume já existia antes desse script, recrie-o com `docker compose down -v`).
 
 Os testes da tela ficam em `frontend/` (`npm test -- --watch=false`).
 
