@@ -1,8 +1,57 @@
 package br.com.agendaexames.repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import br.com.agendaexames.domain.Agendamento;
+import br.com.agendaexames.domain.StatusAgendamento;
 
+/**
+ * Consultas de conflito de horário.
+ *
+ * Dois intervalos semiabertos [inicio, fim) se sobrepõem quando
+ *     existente.inicio < novo.fim  E  existente.fim > novo.inicio
+ * As comparações são estritas (< e >, e não <= e >=) de propósito: um exame que termina às 09:15
+ * NÃO conflita com outro que começa às 09:15, como o enunciado exige.
+ *
+ * Agendamentos CANCELADOS não contam. O status vem por parâmetro (e não como texto fixo na query)
+ * para que a consulta use o enum do domínio e acompanhe qualquer mudança nele.
+ *
+ * É a mesma regra das EXCLUDE constraints do banco (tsrange '[)' com &&), que cobrem a concorrência.
+ */
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
+
+    @Query("""
+            select a from Agendamento a
+            where a.sala.id = :salaId
+              and a.status <> :cancelado
+              and a.inicio < :fim
+              and a.fim > :inicio
+            order by a.inicio
+            """)
+    List<Agendamento> buscarConflitosNaSala(
+            @Param("salaId") Long salaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim,
+            @Param("cancelado") StatusAgendamento cancelado);
+
+    /** "join fetch a.sala": a mensagem de erro cita a sala do outro exame, sem uma consulta extra por item (N+1). */
+    @Query("""
+            select a from Agendamento a
+            join fetch a.sala
+            where a.paciente.id = :pacienteId
+              and a.status <> :cancelado
+              and a.inicio < :fim
+              and a.fim > :inicio
+            order by a.inicio
+            """)
+    List<Agendamento> buscarConflitosDoPaciente(
+            @Param("pacienteId") Long pacienteId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim,
+            @Param("cancelado") StatusAgendamento cancelado);
 }
