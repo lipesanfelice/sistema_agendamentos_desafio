@@ -44,6 +44,8 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 - **Mensagens de Bean Validation sempre explícitas em português** (`message = "..."`). As mensagens padrão do Hibernate Validator dependem do locale da JVM, e o servidor costuma rodar em inglês.
 - **Um item por campo em `erros`**, em ordem alfabética. Se o mesmo campo tiver dois erros, as mensagens são unidas no mesmo item.
 - **Violação de constraint no banco vira 409** com mensagem traduzida pelo nome da constraint. O Hibernate 6.6 não extrai o nome em violações de `EXCLUDE` (SQLState 23P01), então nesse caso o nome é procurado na mensagem do PostgreSQL.
+- **O `codigo` dessas violações é sempre `CONFLITO`**, mesmo quando o service, no caminho normal, usaria um código específico para o mesmo problema. Esse caminho só acontece em corrida entre requisições simultâneas, e o `status` 409 e o `detail` continuam dizendo o que houve.
+- **Corpo com valor de tipo errado:** para enum, a mensagem lista os valores aceitos; para data, informa o formato esperado; para os demais tipos (ex.: `"pacienteId": "abc"`), informa o valor e o campo (`"Valor 'abc' inválido para pacienteId."`). JSON quebrado ou corpo ausente recebem a mensagem genérica "Corpo da requisição ausente ou malformado.".
 - **Exceções do Spring MVC sem tradução própria** (ex.: 415, tipo de conteúdo não suportado) também recebem `codigo` (`REQUISICAO_INVALIDA` para 4xx) e `timestamp`, mantendo o formato único.
 
 ### Formatos e paginação
