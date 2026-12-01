@@ -13,6 +13,28 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 
 ## Como rodar os testes
 
+Há dois tipos de teste:
+
+| Comando | O que roda | Precisa do banco? |
+|---|---|---|
+| `./mvnw test` | Testes unitários (`*Test.java`, JUnit 5 + Mockito e `@WebMvcTest`): regras de negócio, validações, controllers e tratamento de erros. | Não |
+| `./mvnw verify` | Os unitários e depois os testes de integração (`*IT.java`), que sobem a aplicação inteira contra o PostgreSQL local, no banco `agenda_test`. | Sim |
+
+Para os testes de integração, suba o banco antes:
+
+```bash
+docker compose up -d
+./mvnw verify
+```
+
+Se o banco não estiver no ar, os testes de integração falham logo no início com a mensagem: "Os testes de integração precisam do PostgreSQL local em jdbc:postgresql://localhost:5432/agenda_test. Suba o banco com "docker compose up -d"...". O banco `agenda_test` é criado pelo `docker/init/01-create-test-db.sql` na primeira vez que o volume do Docker é criado. Se o volume já existia antes disso, recrie-o com `docker compose down -v && docker compose up -d`. A URL pode ser trocada pela variável de ambiente `DB_TEST_URL`.
+
+Os testes de integração cobrem:
+
+- **`CenariosEnunciadoIT`:** os 12 cenários do JSON de exemplo do enunciado, pela API HTTP, com o nome de cada cenário no `@DisplayName`.
+- **`AgendamentoRepositoryIT`:** a regra de sobreposição no banco real (encostar não conflita, cancelado não conta, intervalos parciais, contidos e que contêm) e os filtros, a ordenação, os limites do dia e a paginação da agenda.
+- **`RestricoesBancoIT`:** as `EXCLUDE` constraints barrando sobreposições gravadas direto pelo repositório, e requisições simultâneas para o mesmo horário (exatamente uma é criada; as outras recebem 409).
+
 ## Decisões
 
 ### Stack e infraestrutura
@@ -103,6 +125,12 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 - **`salaId` inexistente devolve página vazia (200)**, e não 404: é um filtro, não a busca de uma sala.
 - **Filtros com JPA Specifications** (`AgendamentoSpecs`): cada filtro só entra no `WHERE` quando é informado, em vez de uma consulta fixa com `(:salaId IS NULL OR ...)`.
 - **Sem N+1:** paciente, sala e tipo de exame vêm no mesmo `SELECT` da página (`@EntityGraph`), e a contagem para o total roda separada e sem joins (e só quando necessária).
+
+### Testes
+
+- **Testes de integração no PostgreSQL local** (banco `agenda_test` do mesmo `docker compose`), sem H2 nem Testcontainers, como o enunciado pede. Rodam com o `maven-failsafe-plugin` em `./mvnw verify`; o `./mvnw test` roda só os unitários e não precisa de banco.
+- **Cada teste de integração parte da massa inicial:** antes de cada um, o schema é apagado e recriado pelas migrations (`flyway.clean()` + `flyway.migrate()`). O `clean` só é liberado no perfil de teste (`spring.flyway.clean-disabled=false` em `application-it.yml`). Custa algumas dezenas de milissegundos por teste, o que é aceitável com 4 tabelas. Não usei `@Transactional` com rollback porque os cenários dependem dos ids (o próximo paciente e o próximo agendamento são 5), e o rollback não devolve os valores consumidos das sequences; e o teste de concorrência precisa de commits de verdade. Com um schema grande, a alternativa seria `TRUNCATE ... RESTART IDENTITY` e reinserir a massa.
+- **Relógio fixo nos testes de integração** (01/12/2026 10:00, horário da clínica): sem isso, a massa inicial (10/12/2027) deixaria de ser futura em 2028 e os cenários começariam a falhar sozinhos.
 
 ### Formatos e paginação
 
