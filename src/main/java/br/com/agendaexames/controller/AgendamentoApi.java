@@ -54,7 +54,8 @@ public interface AgendamentoApi {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = AgendamentoResponse.class)))
     @ApiResponse(responseCode = "400", description = "Campo ausente ou em formato inválido (códigos VALIDACAO ou CORPO_INVALIDO).",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "Paciente, sala ou tipo de exame não encontrado.",
+    @ApiResponse(responseCode = "404", description = "Paciente, sala ou tipo de exame não encontrado "
+            + "(PACIENTE_NAO_ENCONTRADO, SALA_NAO_ENCONTRADA ou TIPO_EXAME_NAO_ENCONTRADO).",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Sobreposição de horário na sala (CONFLITO_SALA) ou do paciente "
             + "(CONFLITO_PACIENTE); em requisições simultâneas, CONFLITO.",
