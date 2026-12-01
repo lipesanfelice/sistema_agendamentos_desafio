@@ -26,6 +26,19 @@ public class TipoExame {
     protected TipoExame() {
     }
 
+    /**
+     * Cria um tipo de exame. A duração positiva já é validada no DTO e no banco (CHECK); a entidade
+     * também a garante, para que nunca exista em memória um tipo de exame que geraria um agendamento
+     * com fim igual ou anterior ao início.
+     */
+    public TipoExame(String nome, Integer duracaoMinutos) {
+        if (duracaoMinutos == null || duracaoMinutos <= 0) {
+            throw new IllegalArgumentException("A duração deve ser maior que zero.");
+        }
+        this.nome = nome.trim();
+        this.duracaoMinutos = duracaoMinutos;
+    }
+
     public Long getId() {
         return id;
     }
