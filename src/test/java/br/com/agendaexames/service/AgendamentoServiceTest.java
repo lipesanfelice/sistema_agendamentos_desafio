@@ -3,6 +3,7 @@ package br.com.agendaexames.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -25,6 +26,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import br.com.agendaexames.domain.Agendamento;
@@ -35,6 +41,7 @@ import br.com.agendaexames.domain.TipoExame;
 import br.com.agendaexames.dto.AgendamentoRequest;
 import br.com.agendaexames.dto.AgendamentoResponse;
 import br.com.agendaexames.dto.AlterarStatusRequest;
+import br.com.agendaexames.dto.PaginaResponse;
 import br.com.agendaexames.exception.ConflitoException;
 import br.com.agendaexames.exception.RecursoNaoEncontradoException;
 import br.com.agendaexames.exception.RegraNegocioException;
@@ -324,6 +331,63 @@ class AgendamentoServiceTest {
                     .isInstanceOf(RegraNegocioException.class)
                     .hasMessage("O cancelamento exige um motivo.");
             assertThat(agendamento.getStatus()).isEqualTo(StatusAgendamento.AGENDADO);
+        }
+    }
+
+
+    @Nested
+    class ListarAgendaDoDia {
+
+        @Test
+        @SuppressWarnings("unchecked")
+        void montaAPaginaComOrdenacaoFixaPorInicioEId() {
+            when(agendamentoRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(2, 5), 0));
+
+            agendamentoService.listarAgendaDoDia(LocalDate.of(2027, 12, 10), 1L, StatusAgendamento.AGENDADO, 2, 5);
+
+            ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+            verify(agendamentoRepository).findAll(any(Specification.class), captor.capture());
+            Pageable pageable = captor.getValue();
+            assertThat(pageable.getPageNumber()).isEqualTo(2);
+            assertThat(pageable.getPageSize()).isEqualTo(5);
+            assertThat(pageable.getSort()).containsExactly(Sort.Order.asc("inicio"), Sort.Order.asc("id"));
+        }
+
+        @Test
+        @SuppressWarnings("unchecked")
+        void converteOPageEmPaginaResponse() {
+            // Segunda página (tamanho 2) de uma agenda com 4 agendamentos.
+            Agendamento cancelado = Agendamento.agendar(ana, salaRx1, raioX, DIA_DOS_EXAMES.withHour(8).withMinute(30));
+            ReflectionTestUtils.setField(cancelado, "id", 4L);
+            Agendamento daCarla = Agendamento.agendar(carla, salaUs1, raioX, DIA_DOS_EXAMES.withHour(9));
+            ReflectionTestUtils.setField(daCarla, "id", 3L);
+            when(agendamentoRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(cancelado, daCarla), PageRequest.of(1, 2), 4));
+
+            PaginaResponse<AgendamentoResponse> pagina =
+                    agendamentoService.listarAgendaDoDia(LocalDate.of(2027, 12, 10), null, null, 1, 2);
+
+            assertThat(pagina.conteudo()).extracting(AgendamentoResponse::id).containsExactly(4L, 3L);
+            assertThat(pagina.conteudo().get(1).sala().nome()).isEqualTo("Sala US 1");
+            assertThat(pagina.pagina()).isEqualTo(1);
+            assertThat(pagina.tamanho()).isEqualTo(2);
+            assertThat(pagina.totalElementos()).isEqualTo(4);
+            assertThat(pagina.totalPaginas()).isEqualTo(2);
+        }
+
+        @Test
+        @SuppressWarnings("unchecked")
+        void filtrosOpcionaisNulosNaoQuebram() {
+            when(agendamentoRepository.findAll(any(Specification.class), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+            PaginaResponse<AgendamentoResponse> pagina =
+                    agendamentoService.listarAgendaDoDia(LocalDate.of(2027, 12, 11), null, null, 0, 20);
+
+            verify(agendamentoRepository).findAll((Specification<Agendamento>) notNull(), any(Pageable.class));
+            assertThat(pagina.conteudo()).isEmpty();
+            assertThat(pagina.totalElementos()).isZero();
         }
     }
 
