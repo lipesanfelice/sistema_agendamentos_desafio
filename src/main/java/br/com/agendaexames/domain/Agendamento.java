@@ -2,7 +2,9 @@ package br.com.agendaexames.domain;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.stream.Collectors;
 
+import br.com.agendaexames.exception.RegraNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -77,6 +79,44 @@ public class Agendamento {
         LocalDateTime inicioEmMinutos = inicio.truncatedTo(ChronoUnit.MINUTES);
         LocalDateTime fim = inicioEmMinutos.plusMinutes(tipoExame.getDuracaoMinutos());
         return new Agendamento(paciente, sala, tipoExame, inicioEmMinutos, fim);
+    }
+
+    /**
+     * Muda o status respeitando a máquina de estados (ver StatusAgendamento). A regra mora aqui, na entidade,
+     * para que nenhum código consiga deixar um agendamento num estado inválido: o service só orquestra.
+     *
+     * A ordem das verificações importa: um status final é informado como tal ("CANCELADO é um status final"),
+     * e não como uma transição inválida genérica. Se alguma verificação falhar, nada é alterado.
+     */
+    public void alterarStatus(StatusAgendamento novo, String motivo) {
+        if (novo == null) {
+            // O DTO já exige o status (400); aqui é só proteção contra uso indevido no código.
+            throw new IllegalArgumentException("O novo status é obrigatório.");
+        }
+        if (status.isFinal()) {
+            throw new RegraNegocioException("STATUS_FINAL",
+                    "Não é possível alterar o status: " + status + " é um status final.");
+        }
+        if (!status.podeTransicionarPara(novo)) {
+            String permitidos = status.transicoesPermitidas().stream()
+                    .map(Enum::name)
+                    .collect(Collectors.joining(", "));
+            throw new RegraNegocioException("TRANSICAO_INVALIDA", "Transição de status inválida: " + status
+                    + " -> " + novo + ". A partir de " + status + " são permitidos: " + permitidos + ".");
+        }
+
+        boolean temMotivo = motivo != null && !motivo.isBlank();
+        if (novo == StatusAgendamento.CANCELADO && !temMotivo) {
+            throw new RegraNegocioException("MOTIVO_OBRIGATORIO", "O cancelamento exige um motivo.");
+        }
+        if (novo != StatusAgendamento.CANCELADO && temMotivo) {
+            throw new RegraNegocioException("MOTIVO_NAO_PERMITIDO", "O motivo só pode ser informado ao cancelar.");
+        }
+
+        this.status = novo;
+        if (novo == StatusAgendamento.CANCELADO) {
+            this.motivoCancelamento = motivo.trim();
+        }
     }
 
     public Long getId() {
