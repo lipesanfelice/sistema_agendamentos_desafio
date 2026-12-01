@@ -57,6 +57,14 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 - **Normalização dos textos:** o nome perde os espaços das pontas; telefone e e-mail em branco viram `null`, já que são opcionais. O e-mail, se informado, só precisa ter formato válido; o telefone é texto livre de até 20 caracteres.
 - **Mappers como classes `final` com métodos estáticos:** são funções puras, sem estado nem dependências, então não precisam ser beans do Spring.
 
+### Salas e tipos de exame
+
+- **Rotas:** só `POST /salas` e `POST /tipos-exame` (201), porque o enunciado não pede leitura, alteração nem exclusão desses recursos.
+- **Nome da sala único sem diferenciar maiúsculas/minúsculas e sem os espaços das pontas:** `"  sala rx 1 "` conflita com `"Sala RX 1"` (409, `SALA_DUPLICADA`). O nome é gravado sem os espaços das pontas, para que o índice único do banco (`lower(nome)`) e a checagem do service (`existsByNomeIgnoreCase`) comparem a mesma coisa. Espaços internos não são alterados.
+- **`ativa` é opcional no cadastro e vale `true` se omitida:** quem cadastra uma sala normalmente vai usá-la; criar uma sala inativa é o caso especial e precisa ser dito explicitamente (`"ativa": false`).
+- **Nome do tipo de exame obrigatório e sem unicidade**, porque o enunciado não pede. A duração positiva é garantida em três lugares: no DTO (`@Positive`, 400 com mensagem clara), na entidade (`IllegalArgumentException`, para que nunca exista em memória um tipo de exame inválido) e no banco (`CHECK`).
+- **Header `Location` em todo 201, mesmo sem rota de leitura.** `POST /salas` devolve `Location: /salas/{id}` e `POST /tipos-exame` devolve `Location: /tipos-exame/{id}`, embora não exista `GET` para eles. Pela RFC 9110, o `Location` de um 201 *identifica* o recurso criado, não promete que ele pode ser lido. Sem o header, a RFC diz que o recurso criado seria a própria URI da requisição (`/salas`), o que seria incorreto. Assim todo `POST` da API se comporta igual. Se um dia houver `GET /salas/{id}`, o link passa a funcionar sem mudar o contrato.
+
 ### Formatos e paginação
 
 - **Datas na saída do JSON** com formato fixo em toda a API, configurado num único lugar (`FormatoDatasJsonModule`): `LocalDate` como `1990-05-05` e `LocalDateTime` como `2027-12-10T08:00:00`, sempre com segundos e sem fração. Na entrada, o JSON aceita o ISO padrão, e os parâmetros de query (`?data=2027-12-10`) usam `spring.mvc.format.date=iso`.
