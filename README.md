@@ -62,7 +62,7 @@ docker compose up -d
 SPRING_FLYWAY_LOCATIONS=classpath:db/migration ./mvnw spring-boot:run
 ```
 
-Num banco que já recebeu a massa, o Flyway recusa a subida (a migration da massa já aplicada não seria encontrada); recrie o banco antes.
+Num banco que já recebeu a massa, os dados dela continuam lá (o Flyway não desfaz migrations já aplicadas); para começar sem dados, recrie o banco antes (`docker compose down -v`).
 
 ### Tela da agenda (opcional)
 
@@ -130,7 +130,7 @@ Os testes da tela ficam em `frontend/` (`npm test -- --watch=false`).
 | `PATCH` | `/agendamentos/{id}/status` | Muda o status | 200 | 400, 404, 422 |
 | `GET` | `/agendamentos?data=2027-12-10&salaId=1&status=AGENDADO&page=0&size=20` | Agenda do dia (paginada) | 200 | 400 |
 
-**Exemplos** (com a massa inicial recém-carregada):
+**Exemplos.** Como no enunciado, cada exemplo parte da massa inicial: rodados em sequência, um altera o resultado do outro (ex.: depois do cenário 1, a agenda da Sala RX 1 também traz o novo agendamento, id 5). Para voltar à massa inicial, recrie o banco com `docker compose down -v` e `docker compose up -d` e reinicie a aplicação.
 
 Cenário 1, agendar no horário de um agendamento cancelado (201, `id` 5, fim 08:45 calculado pelo servidor):
 
