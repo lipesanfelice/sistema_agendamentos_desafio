@@ -20,6 +20,16 @@ Com a aplicação rodando:
 
 Esses dois caminhos são da ferramenta de documentação (springdoc), e não rotas de negócio. As rotas de negócio são exatamente as do enunciado: `/pacientes`, `/pacientes/{id}`, `/salas`, `/tipos-exame`, `/agendamentos`, `/agendamentos/{id}/status` e a agenda do dia em `GET /agendamentos`.
 
+## Tela da agenda (frontend, opcional)
+
+Uma tela em Angular com PrimeNG, na pasta [`frontend/`](frontend/README.md), mostra a agenda do dia e permite filtrar por sala e por status. Com o backend rodando:
+
+```bash
+cd frontend && npm install && npm start
+```
+
+Abra http://localhost:4200 e clique em "Ver dia de exemplo (10/12/2027)".
+
 ## Como rodar os testes
 
 Há dois tipos de teste:
@@ -141,6 +151,15 @@ Os testes de integração cobrem:
 - **A documentação fica em interfaces (`PacienteApi`, `SalaApi`, `TipoExameApi`, `AgendamentoApi`) implementadas pelos controllers**, para não poluir os controllers com dezenas de linhas de anotações. Essas interfaces são o contrato HTTP de cada recurso: além da documentação, declaram a validação de entrada (`@Valid` nos corpos, `@Min`/`@Max` em `page` e `size`). A validação precisa ficar ali porque, pela especificação do Bean Validation, um método que implementa outro não pode acrescentar restrições nem `@Valid` aos parâmetros (o Hibernate Validator recusa com o erro HV000151). Os controllers ficam só com o mapeamento das rotas e a chamada ao service.
 - **O schema `ProblemDetail` da documentação foi reescrito** (`OpenApiConfig`) para mostrar o JSON real dos erros (`codigo`, `timestamp` e `erros` no nível de cima). O schema gerado automaticamente mostraria um objeto aninhado `properties`, que não existe na resposta.
 
+### Tela (frontend)
+
+- **Angular 21 + PrimeNG 21 (e não as versões 22 mais recentes).** A partir da versão 22, o PrimeNG deixou de ser MIT e passou a exigir uma chave de licença PrimeUI (gratuita para pessoa física, mas com cadastro e renovação anual; sem a chave, pode exibir um aviso de licença). O PrimeNG 21, o tema `@primeuix/themes` 2 e o `primeicons` 7 continuam MIT, e o PrimeNG 21 exige o Angular 21, que segue com suporte (LTS). Assim, quem clonar o repositório roda a tela sem cadastro nem chave.
+- **Nenhuma rota nova no backend para a tela.** Sem `GET /salas`, as opções do filtro de sala são as salas distintas dos agendamentos do dia: ao trocar a data, a tela chama `GET /agendamentos?data=...&size=100` sem filtros e monta a lista (em ordem alfabética). Ao escolher uma sala, quem filtra é a API (`salaId`). Limitação: salas sem agendamento no dia não aparecem no filtro (o que é coerente, já que não haveria o que mostrar), e um dia com mais de 100 agendamentos mostraria só as salas dos 100 primeiros.
+- **Proxy do servidor de desenvolvimento em vez de CORS:** o `npm start` encaminha `/agendamentos` para `http://localhost:8080`. Para o navegador, a tela e a API estão na mesma origem (`localhost:4200`), então não há requisição entre origens e o backend não precisa liberar CORS. Em produção, o mesmo efeito vem de servir a tela e a API atrás do mesmo domínio (ex.: um proxy reverso).
+- **Horários exibidos direto da string da API**, sem converter para `Date`: `new Date("2027-12-10T08:00:00")` seria interpretado no fuso do navegador, e `new Date("2027-12-10")` seria meia-noite UTC (21:00 do dia anterior no Brasil). A data escolhida no calendário vira `yyyy-MM-dd` pelos campos locais, e não por `toISOString()`, que converte para UTC.
+- **Paginação e ordenação pela API:** a tabela é "lazy" (cada troca de página chama a API); as colunas não são ordenáveis, porque a ordem (horário de início) é regra da API.
+- **Orçamento do bundle** ajustado para 1,2 MB (aviso) e 1,5 MB (erro): o padrão do Angular (500 kB/1 MB) é estourado pela tabela e pelo tema do PrimeNG, que gera o CSS em tempo de execução. Comprimido, o pacote inicial tem cerca de 190 kB.
+
 ### Testes
 
 - **Testes de integração no PostgreSQL local** (banco `agenda_test` do mesmo `docker compose`), sem H2 nem Testcontainers, como o enunciado pede. Rodam com o `maven-failsafe-plugin` em `./mvnw verify`; o `./mvnw test` roda só os unitários e não precisa de banco.
@@ -156,6 +175,7 @@ Os testes de integração cobrem:
 
 - **Regras de data na mudança de status**, que o enunciado não pede e por isso não implementei: só permitir `REALIZADO` depois do início do exame, e impedir cancelar ou confirmar um exame que já passou.
 - **Controle de concorrência otimista (`@Version`) no agendamento:** hoje, duas mudanças de status simultâneas no mesmo agendamento (ex.: uma confirma e outra cancela) seguem a regra "a última gravação vence". Com `@Version`, a segunda receberia 409 e precisaria recarregar o agendamento.
+- **Rota `GET /salas`** para o filtro de sala da tela listar todas as salas ativas, inclusive as sem agendamento no dia (hoje elas vêm dos agendamentos do dia, porque o enunciado lista exatamente as rotas a implementar).
 - **Histórico das mudanças de status** (quem mudou, quando, de qual para qual status), para auditoria.
 
 ## Uso de IA
