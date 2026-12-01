@@ -11,18 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.sql.SQLException;
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
@@ -36,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.agendaexames.domain.StatusAgendamento;
+import br.com.agendaexames.support.RelogioFixoConfig;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
 import jakarta.validation.Validator;
@@ -50,7 +46,7 @@ import jakarta.validation.constraints.Size;
  * O FakeController abaixo existe só aqui e lança cada tipo de exceção que o handler precisa traduzir.
  */
 @WebMvcTest(controllers = GlobalExceptionHandlerTest.FakeController.class)
-@Import({ GlobalExceptionHandlerTest.FakeController.class, GlobalExceptionHandlerTest.RelogioFixo.class })
+@Import({ GlobalExceptionHandlerTest.FakeController.class, RelogioFixoConfig.class })
 class GlobalExceptionHandlerTest {
 
     @Autowired
@@ -316,15 +312,6 @@ class GlobalExceptionHandlerTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-
-    @TestConfiguration
-    static class RelogioFixo {
-
-        @Bean
-        Clock clock() {
-            return Clock.fixed(Instant.parse("2027-01-15T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));
-        }
-    }
 
     @RestController
     @RequestMapping("/fake")
