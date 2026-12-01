@@ -48,6 +48,15 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 - **Corpo com valor de tipo errado:** para enum, a mensagem lista os valores aceitos; para data, informa o formato esperado; para os demais tipos (ex.: `"pacienteId": "abc"`), informa o valor e o campo (`"Valor 'abc' inválido para pacienteId."`). JSON quebrado ou corpo ausente recebem a mensagem genérica "Corpo da requisição ausente ou malformado.".
 - **Exceções do Spring MVC sem tradução própria** (ex.: 415, tipo de conteúdo não suportado) também recebem `codigo` (`REQUISICAO_INVALIDA` para 4xx) e `timestamp`, mantendo o formato único.
 
+### Pacientes
+
+- **Rotas:** `POST /pacientes` (201 com header `Location` e o paciente no corpo) e `GET /pacientes/{id}` (200). Não há listagem, alteração nem exclusão, porque o enunciado não pede.
+- **CPF:** a normalização remove só pontos e hífen. Se sobrar qualquer outro caractere (letra, espaço interno, barra), o CPF é inválido. Também são recusados CPFs com menos ou mais de 11 dígitos, com todos os dígitos iguais ou com dígito verificador errado. É gravado só com os números, e a unicidade é sobre os números (`168.995.350-09` é o mesmo CPF que `16899535009`).
+- **`@CpfValido` aceita nulo/em branco**, porque quem cuida do obrigatório é o `@NotBlank`. Assim, um CPF vazio gera uma mensagem só ("O CPF é obrigatório."), e não duas.
+- **"Data de nascimento não pode estar no futuro" usa o relógio da aplicação.** O `@PastOrPresent` usaria o relógio e o fuso da JVM; um `ValidationConfigurationCustomizer` faz o Bean Validation usar o bean `Clock` (fuso da clínica). Hoje é permitido.
+- **Normalização dos textos:** o nome perde os espaços das pontas; telefone e e-mail em branco viram `null`, já que são opcionais. O e-mail, se informado, só precisa ter formato válido; o telefone é texto livre de até 20 caracteres.
+- **Mappers como classes `final` com métodos estáticos:** são funções puras, sem estado nem dependências, então não precisam ser beans do Spring.
+
 ### Formatos e paginação
 
 - **Datas na saída do JSON** com formato fixo em toda a API, configurado num único lugar (`FormatoDatasJsonModule`): `LocalDate` como `1990-05-05` e `LocalDateTime` como `2027-12-10T08:00:00`, sempre com segundos e sem fração. Na entrada, o JSON aceita o ISO padrão, e os parâmetros de query (`?data=2027-12-10`) usam `spring.mvc.format.date=iso`.
