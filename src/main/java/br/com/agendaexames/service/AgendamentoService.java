@@ -1,10 +1,14 @@
 package br.com.agendaexames.service;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,16 +20,21 @@ import br.com.agendaexames.domain.TipoExame;
 import br.com.agendaexames.dto.AgendamentoRequest;
 import br.com.agendaexames.dto.AgendamentoResponse;
 import br.com.agendaexames.dto.AlterarStatusRequest;
+import br.com.agendaexames.dto.PaginaResponse;
 import br.com.agendaexames.exception.ConflitoException;
 import br.com.agendaexames.exception.RecursoNaoEncontradoException;
 import br.com.agendaexames.exception.RegraNegocioException;
 import br.com.agendaexames.mapper.AgendamentoMapper;
 import br.com.agendaexames.repository.AgendamentoRepository;
+import br.com.agendaexames.repository.AgendamentoSpecs;
 
 @Service
 public class AgendamentoService {
 
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
+
+    /** Ordem fixa da agenda: horário de início e, no empate, id (para a paginação ser estável). */
+    private static final Sort ORDEM_DA_AGENDA = Sort.by("inicio").ascending().and(Sort.by("id").ascending());
 
     private final AgendamentoRepository agendamentoRepository;
     private final PacienteService pacienteService;
@@ -110,6 +119,23 @@ public class AgendamentoService {
         agendamento.alterarStatus(request.status(), request.motivoCancelamento());
 
         return AgendamentoMapper.toResponse(agendamento);
+    }
+
+    /**
+     * Agenda do dia, com filtros opcionais por sala e por status. Sem filtro de status, todos aparecem,
+     * inclusive os cancelados. Uma sala inexistente no filtro só resulta em página vazia (é filtro, não busca).
+     * A ordenação é fixa e definida aqui: o cliente escolhe só a página e o tamanho.
+     */
+    @Transactional(readOnly = true)
+    public PaginaResponse<AgendamentoResponse> listarAgendaDoDia(LocalDate data, Long salaId,
+            StatusAgendamento status, int page, int size) {
+        Specification<Agendamento> filtros = AgendamentoSpecs.doDia(data)
+                .and(AgendamentoSpecs.daSala(salaId))
+                .and(AgendamentoSpecs.comStatus(status));
+        PageRequest pagina = PageRequest.of(page, size, ORDEM_DA_AGENDA);
+
+        // Converte dentro da transação: as relações já vêm carregadas pelo @EntityGraph do repositório.
+        return PaginaResponse.de(agendamentoRepository.findAll(filtros, pagina), AgendamentoMapper::toResponse);
     }
 
     private static String periodo(Agendamento agendamento) {
