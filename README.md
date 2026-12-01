@@ -11,6 +11,15 @@ O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`./mvnw`).
 
 ## Como subir o banco e rodar a aplicação
 
+## Documentação da API (Swagger)
+
+Com a aplicação rodando:
+
+- **Swagger UI:** http://localhost:8080/swagger-ui.html. Cada rota tem descrição, parâmetros e todos os códigos de resposta possíveis. No "Try it out", os corpos de `POST /pacientes`, `POST /agendamentos` e `PATCH /agendamentos/{id}/status` trazem exemplos prontos com os cenários do enunciado.
+- **OpenAPI (JSON):** http://localhost:8080/v3/api-docs
+
+Esses dois caminhos são da ferramenta de documentação (springdoc), e não rotas de negócio. As rotas de negócio são exatamente as do enunciado: `/pacientes`, `/pacientes/{id}`, `/salas`, `/tipos-exame`, `/agendamentos`, `/agendamentos/{id}/status` e a agenda do dia em `GET /agendamentos`.
+
 ## Como rodar os testes
 
 Há dois tipos de teste:
@@ -125,6 +134,12 @@ Os testes de integração cobrem:
 - **`salaId` inexistente devolve página vazia (200)**, e não 404: é um filtro, não a busca de uma sala.
 - **Filtros com JPA Specifications** (`AgendamentoSpecs`): cada filtro só entra no `WHERE` quando é informado, em vez de uma consulta fixa com `(:salaId IS NULL OR ...)`.
 - **Sem N+1:** paciente, sala e tipo de exame vêm no mesmo `SELECT` da página (`@EntityGraph`), e a contagem para o total roda separada e sem joins (e só quando necessária).
+
+### Documentação OpenAPI
+
+- **springdoc-openapi 2.10.0:** a linha 2.x é a do Spring Boot 3 (a 3.x é para o Spring Boot 4), e a 2.10.0 é construída contra o Spring Boot 3.5.16, a mesma versão do projeto. Preferi a 2.10.0 à 2.10.1 por ser mais antiga e já testada (a 2.10.1 tinha dias de publicação).
+- **A documentação fica em interfaces (`PacienteApi`, `SalaApi`, `TipoExameApi`, `AgendamentoApi`) implementadas pelos controllers**, para não poluir os controllers com dezenas de linhas de anotações. Essas interfaces são o contrato HTTP de cada recurso: além da documentação, declaram a validação de entrada (`@Valid` nos corpos, `@Min`/`@Max` em `page` e `size`). A validação precisa ficar ali porque, pela especificação do Bean Validation, um método que implementa outro não pode acrescentar restrições nem `@Valid` aos parâmetros (o Hibernate Validator recusa com o erro HV000151). Os controllers ficam só com o mapeamento das rotas e a chamada ao service.
+- **O schema `ProblemDetail` da documentação foi reescrito** (`OpenApiConfig`) para mostrar o JSON real dos erros (`codigo`, `timestamp` e `erros` no nível de cima). O schema gerado automaticamente mostraria um objeto aninhado `properties`, que não existe na resposta.
 
 ### Testes
 
