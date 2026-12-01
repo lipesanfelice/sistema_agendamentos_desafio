@@ -37,6 +37,22 @@ public class Paciente {
     protected Paciente() {
     }
 
+    /**
+     * Cria um paciente com os dados já validados. O CPF deve vir normalizado (só números).
+     * O nome perde os espaços das pontas; telefone e e-mail em branco viram null (são opcionais).
+     */
+    public Paciente(String nome, String cpf, LocalDate dataNascimento, String telefone, String email) {
+        this.nome = nome.trim();
+        this.cpf = cpf;
+        this.dataNascimento = dataNascimento;
+        this.telefone = textoOuNull(telefone);
+        this.email = textoOuNull(email);
+    }
+
+    private static String textoOuNull(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
+    }
+
     public Long getId() {
         return id;
     }
