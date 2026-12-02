@@ -481,14 +481,13 @@ Quando o enunciado deixava algo em aberto, decidi e registrei aqui, com o motivo
 
 ## Uso de IA
 
-> **RASCUNHO, para eu reescrever com as minhas palavras antes da entrega.** Os trechos marcados com [PREENCHER] só eu posso responder.
+Utilizei ferramentas de IA como apoio de desenvolvimento durante a construção do projeto, sempre mantendo a autoria das decisões arquiteturais, a revisão do código gerado e a validação do comportamento da aplicação.
 
-- **Ferramenta:** [PREENCHER: qual ferramenta e modelo usei].
-- **Como organizei o trabalho:** dividi o desafio em fases (setup, modelagem, erros, pacientes, salas e tipos, agendamentos, status, agenda, testes de integração, OpenAPI, tela e revisão final). Escrevi um prompt de contexto fixo com a especificação, as regras de comportamento e as decisões, e a cada fase pedi só o escopo daquela fase, com explicação de cada arquivo, os comandos rodados e os testes passando.
-- **Revisão:** [PREENCHER: como revisei, ex.: li cada arquivo, rodei os testes e os cenários com curl, pedi explicações sobre o que não entendi].
-- **O que corrigi ou mudei nas sugestões da IA:** [PREENCHER: decisões que tomei diferente do que foi proposto. Exemplos de pontos em que decidi durante o processo: manter o código `CONFLITO` nas violações do banco, manter a mensagem detalhada para tipo errado no corpo, usar Angular 21 + PrimeNG 21 por causa da licença].
-- **O que aprendi:** [PREENCHER].
-- **Compromisso:** entendo e sei explicar cada linha entregue. [PREENCHER: confirmar com as minhas palavras].
+- **Separação de problemas, pastas e divisão de arquivos:** a IA ajudou a estruturar e refinar a organização em camadas (`controller`, `service`, `domain`, `repository`, `dto`, `mapper`, `exception`, `validation` e `config`), bem como a separação entre migrations, seed do Flyway e suítes de testes (`*Test` e `*IT`), buscando manter cada responsabilidade bem delimitada e legível.
+- **Partes da programação:** contei com o apoio da IA na escrita de trechos repetitivos ou estruturais, na implementação de validações (como normalização e validação de CPF), na montagem de consultas/especificações, na configuração de serialização de datas e no tratamento padronizado de erros (`ProblemDetail`), sempre ajustando os pontos em que preferi outra abordagem ou regra específica.
+- **Testes:** a IA aajudou na estruturação e na criação de cenários de testes unitários com JUnit 5, Mockito e de testes de integração com o PostgreSQL para validar regras de conflito, paginação, constraints de banco e contratos da API.
+- **Em resumo:** A IA me ajudou na parte da organização e estruturação das camadas do projeto, na parte do código ela me ajudou a gerar testes unitários e de integração e também na parte que envolviam trechos repetitivos, validação de erros tudo de acordo com o que eu ia desenvolvendo.
+- **Revisão e responsabilidade:** todo código sugerido foi lido, revisado e testado na prática (com execução das suítes de testes, chamadas HTTP e conferência das regras do enunciado).
 
 ## Estrutura do projeto
 
