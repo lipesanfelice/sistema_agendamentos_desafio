@@ -1,0 +1,7 @@
+# Finais de linha por tipo de script, em qualquer sistema operacional:
+# scripts de shell precisam de LF (com CRLF, o bash falha com "$'\r': command not found");
+# scripts do Windows usam CRLF.
+mvnw      text eol=lf
+*.sh      text eol=lf
+*.cmd     text eol=crlf
+*.ps1     text eol=crlf
