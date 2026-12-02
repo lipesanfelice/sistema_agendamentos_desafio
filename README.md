@@ -20,6 +20,42 @@ Não usa Lombok nem MapStruct (ver [Decisões](#decisões)).
 
 ## Como subir o banco e rodar a aplicação
 
+### Atalho: preparação automática
+
+Os scripts abaixo verificam as versões instaladas, preparam o banco e baixam as dependências do projeto de uma vez. Eles fazem o mesmo que os passos manuais das próximas seções, que continuam valendo.
+
+**Windows:** dê dois cliques em `preparar-ambiente.cmd`, ou rode no terminal:
+
+```bash
+.\preparar-ambiente.cmd
+```
+
+O script, nesta ordem:
+
+1. Verifica o Java 21 (e o `JAVA_HOME`), o banco e o Node.js. O que faltar, ele instala pelo `winget`, perguntando antes de cada instalação.
+2. Prepara o banco: sobe o container, se o banco for o Docker Desktop, ou cria o usuário e os bancos, se for o PostgreSQL instalado. Se a virtualização estiver desligada na BIOS, ele detecta e indica a opção B.
+3. Baixa as dependências do Maven e do npm e compila o projeto.
+4. Mostra um resumo do que está pronto e do que ficou pendente.
+
+Opções:
+- `-SomenteVerificar`: só confere, sem instalar nem alterar nada.
+- `-Banco docker` ou `-Banco postgres`: escolhe a opção de banco sem perguntar.
+- `-Sim`: confirma todas as instalações sem perguntar.
+
+O `.cmd` chama o PowerShell ignorando a política de execução de scripts do Windows, então não é preciso mudar essa configuração.
+
+**Mac/Linux:** faz as mesmas verificações, sobe o banco com o Docker e baixa as dependências. Ele não instala programas: se faltar algum, mostra o comando para instalar.
+
+```bash
+./preparar-ambiente.sh
+```
+
+Para só conferir:
+
+```bash
+./preparar-ambiente.sh --somente-verificar
+```
+
 ### 1. Programas necessários
 
 | Programa | Para quê | Obrigatório? |
@@ -497,6 +533,8 @@ Quando o enunciado deixava algo em aberto, decidi e registrei aqui, com o motivo
 ├── docker-compose.yml          PostgreSQL 16 (bancos agenda e agenda_test)
 ├── docker/init/                script que cria o banco agenda_test
 ├── pom.xml / mvnw              build Maven (com o Maven Wrapper)
+├── preparar-ambiente.cmd/.sh   preparação automática do ambiente (Windows / Mac e Linux)
+├── scripts/                    script PowerShell usado pelo preparar-ambiente.cmd
 ├── src/main/java/br/com/agendaexames/
 │   ├── controller/             rotas HTTP e interfaces *Api (documentação OpenAPI + validação de entrada)
 │   ├── service/                regras que dependem de outros dados e transações
