@@ -96,6 +96,9 @@ titulo "Dependências da tela (npm)"
 if ! $NODE_OK; then aviso "Pulado: falta o Node.js"
 elif $SOMENTE_VERIFICAR; then
   if [ -d frontend/node_modules/@angular/core ]; then ok "Dependências da tela instaladas"; else aviso "Dependências da tela ainda não instaladas"; fi
+elif [ frontend/node_modules/.package-lock.json -nt frontend/package-lock.json ]; then
+  # O npm grava esse arquivo ao instalar: se ele é mais novo que o package-lock.json, nada mudou.
+  ok "Dependências da tela já instaladas e atualizadas"
 else
   if (cd frontend && npm ci --no-audit --no-fund); then ok "Dependências da tela instaladas"
   else aviso "Falha no npm ci: veja as mensagens acima"; fi

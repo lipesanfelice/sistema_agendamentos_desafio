@@ -383,6 +383,14 @@ function Preparar-Frontend([bool] $nodeOk) {
         Registrar 'Tela' $instalado $(if ($instalado) { 'Dependências da tela instaladas' } else { 'Dependências da tela ainda não instaladas' })
         return $instalado
     }
+    # O npm grava node_modules\.package-lock.json ao instalar: se ele for mais novo que o package-lock.json,
+    # as dependências já estão atualizadas e o npm ci (que apaga e reinstala tudo) pode ser pulado.
+    $marcador = Join-Path $pasta 'node_modules\.package-lock.json'
+    $lock = Join-Path $pasta 'package-lock.json'
+    if ((Test-Path $marcador) -and ((Get-Item $marcador).LastWriteTime -ge (Get-Item $lock).LastWriteTime)) {
+        Registrar 'Tela' $true 'Dependências da tela já instaladas e atualizadas'
+        return $true
+    }
     Write-Host '  Instalando as dependências da tela (npm ci)...'
     Push-Location $pasta
     # npm.cmd, e não npm: não depende da política de execução de scripts do PowerShell.
