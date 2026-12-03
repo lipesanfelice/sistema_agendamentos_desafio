@@ -22,10 +22,10 @@ import jakarta.validation.Valid;
  * implementa outro não pode acrescentar restrições nem @Valid aos parâmetros (o Hibernate Validator recusa
  * com o erro HV000151). O Spring MVC enxerga as anotações da interface e valida normalmente.
  */
-@Tag(name = "Pacientes", description = "Cadastro e busca de pacientes.")
+@Tag(name = "Pacientes")
 public interface PacienteApi {
 
-    @Operation(summary = "Cadastra um paciente",
+    @Operation(operationId = "cadastrarPaciente", summary = "Cadastra um paciente",
             description = "Nome, CPF e data de nascimento são obrigatórios; telefone e e-mail são opcionais. "
                     + "O CPF pode vir com ou sem máscara, é validado pelos dígitos verificadores e gravado só com os números.")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json",
@@ -41,17 +41,25 @@ public interface PacienteApi {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = PacienteResponse.class)))
     @ApiResponse(responseCode = "400", description = "Campo inválido: obrigatório ausente, CPF inválido, data de "
             + "nascimento no futuro, e-mail malformado (código VALIDACAO, com a lista \"erros\").",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class),
+            examples = {
+                    @ExampleObject(name = "CPF inválido", value = ExemplosDeErro.PACIENTE_VALIDACAO) }))
     @ApiResponse(responseCode = "409", description = "Já existe paciente com este CPF (código CPF_DUPLICADO).",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class),
+            examples = {
+                    @ExampleObject(name = "CPF já cadastrado", value = ExemplosDeErro.PACIENTE_CPF_DUPLICADO) }))
     ResponseEntity<PacienteResponse> cadastrar(@Valid PacienteRequest request);
 
-    @Operation(summary = "Busca um paciente pelo id")
+    @Operation(operationId = "buscarPaciente", summary = "Busca um paciente pelo id")
     @ApiResponse(responseCode = "200", description = "Paciente encontrado.",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = PacienteResponse.class)))
     @ApiResponse(responseCode = "400", description = "Id não numérico (código PARAMETRO_INVALIDO).",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class),
+            examples = {
+                    @ExampleObject(name = "Id não numérico", value = ExemplosDeErro.PACIENTE_ID_INVALIDO) }))
     @ApiResponse(responseCode = "404", description = "Paciente não encontrado (código PACIENTE_NAO_ENCONTRADO).",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class),
+            examples = {
+                    @ExampleObject(name = "Paciente inexistente", value = ExemplosDeErro.PACIENTE_NAO_ENCONTRADO) }))
     PacienteResponse buscarPorId(@Parameter(description = "Id do paciente.", example = "1") Long id);
 }

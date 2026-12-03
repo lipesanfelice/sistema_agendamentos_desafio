@@ -1,5 +1,7 @@
 package br.com.agendaexames.config;
 
+import java.util.List;
+
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +14,7 @@ import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.tags.Tag;
 
 /** Metadados da documentação OpenAPI (Swagger UI em /swagger-ui.html, JSON em /v3/api-docs). */
 @Configuration
@@ -25,7 +28,13 @@ public class OpenApiConfig {
                         + "cadastro de pacientes, salas e tipos de exame, e agendamento sem conflitos de horário "
                         + "por sala e por paciente. Erros seguem o formato ProblemDetail (RFC 9457), com as "
                         + "propriedades extras \"codigo\", \"timestamp\" e, nas validações, \"erros\".")
-                .version("1.0.0"));
+                .version("1.0.0"))
+                // Ordem das seções no Swagger: a ordem natural de uso (cadastros primeiro, agendamentos por último).
+                .tags(List.of(
+                        new Tag().name("Pacientes").description("Cadastro e busca de pacientes."),
+                        new Tag().name("Salas").description("Cadastro de salas."),
+                        new Tag().name("Tipos de exame").description("Cadastro de tipos de exame."),
+                        new Tag().name("Agendamentos").description("Criação, mudança de status e agenda do dia.")));
     }
 
     /**

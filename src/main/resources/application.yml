@@ -40,5 +40,11 @@ springdoc:
   default-produces-media-type: application/json
   swagger-ui:
     path: /swagger-ui.html
+    # Rotas já abertas para preenchimento (sem precisar clicar em "Try it out").
+    try-it-out-enabled: true
+    # Mostra quanto tempo cada chamada levou.
+    display-request-duration: true
+    # Campo de busca por tag (Pacientes, Salas, Tipos de exame, Agendamentos).
+    filter: true
   api-docs:
     path: /v3/api-docs

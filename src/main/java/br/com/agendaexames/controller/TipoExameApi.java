@@ -7,6 +7,7 @@ import br.com.agendaexames.dto.TipoExameRequest;
 import br.com.agendaexames.dto.TipoExameResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,15 +21,17 @@ import jakarta.validation.Valid;
  * implementa outro não pode acrescentar restrições nem @Valid aos parâmetros (o Hibernate Validator recusa
  * com o erro HV000151). O Spring MVC enxerga as anotações da interface e valida normalmente.
  */
-@Tag(name = "Tipos de exame", description = "Cadastro de tipos de exame.")
+@Tag(name = "Tipos de exame")
 public interface TipoExameApi {
 
-    @Operation(summary = "Cadastra um tipo de exame",
+    @Operation(operationId = "cadastrarTipoExame", summary = "Cadastra um tipo de exame",
             description = "A duração, em minutos e maior que zero, define o fim dos agendamentos desse tipo.")
     @ApiResponse(responseCode = "201", description = "Tipo de exame cadastrado. O header Location aponta para /tipos-exame/{id}.",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = TipoExameResponse.class)))
     @ApiResponse(responseCode = "400", description = "Nome ausente ou duração ausente/menor ou igual a zero "
             + "(código VALIDACAO, com a lista \"erros\").",
-            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class),
+            examples = {
+                    @ExampleObject(name = "Duração inválida", value = ExemplosDeErro.TIPO_EXAME_VALIDACAO) }))
     ResponseEntity<TipoExameResponse> cadastrar(@Valid TipoExameRequest request);
 }
