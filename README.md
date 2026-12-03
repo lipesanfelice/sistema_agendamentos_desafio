@@ -180,7 +180,7 @@ npm install
 npm start
 ```
 
-Abra http://localhost:4200 e clique em "Ver dia de exemplo (10/12/2027)". Detalhes em [`frontend/README.md`](frontend/README.md).
+Abra http://localhost:4200 e clique em "Ver dia de exemplo (10/12/2027)". O botão no canto superior direito alterna entre os modos claro e escuro. Detalhes em [`frontend/README.md`](frontend/README.md).
 
 ### Problemas comuns
 
@@ -314,7 +314,14 @@ Cenário 12, agenda do dia na Sala RX 1 (200; ids 1, 2 e 4, inclusive o cancelad
 curl -s 'localhost:8080/agendamentos?data=2027-12-10&salaId=1&page=0&size=20'
 ```
 
-**Documentação interativa:** com a aplicação rodando, o **Swagger UI** fica em http://localhost:8080/swagger-ui.html e o JSON OpenAPI em http://localhost:8080/v3/api-docs. No "Try it out", os corpos trazem exemplos prontos com os cenários do enunciado. Esses dois caminhos são da ferramenta de documentação (springdoc), e não rotas de negócio: as rotas de negócio são exatamente as 7 da tabela acima.
+**Documentação interativa:** com a aplicação rodando, o **Swagger UI** fica em http://localhost:8080/swagger-ui.html e o JSON OpenAPI em http://localhost:8080/v3/api-docs.
+
+- Cada rota já abre pronta para preencher e executar, sem precisar clicar em "Try it out".
+- Os corpos trazem exemplos prontos com os cenários do enunciado.
+- Cada código de erro (400, 404, 409, 422) mostra exemplos do corpo real que a API devolve.
+- O botão no canto superior direito alterna entre os modos claro e escuro.
+
+Esses dois caminhos são da ferramenta de documentação (springdoc), e não rotas de negócio: as rotas de negócio são exatamente as 7 da tabela acima.
 
 ## Formato de erro
 
@@ -438,6 +445,10 @@ Quando o enunciado deixava algo em aberto, decidi e registrei aqui, com o motivo
 - **Angular 21 + PrimeNG 21** (e não 22): a partir da versão 22 o PrimeNG exige uma chave de licença; a 21 é MIT.
 - **Filtro de salas da tela sem `GET /salas`:** as opções são as salas distintas dos agendamentos do dia (uma chamada à agenda com `size=100`), e quem filtra é a API. Limitação: salas sem agendamento no dia não aparecem. Assim o backend tem exatamente as rotas do enunciado.
 - **Proxy do `npm start` em vez de CORS:** para o navegador, tela e API ficam na mesma origem.
+- **Modo claro e escuro na tela e no Swagger:** a escolha fica salva no navegador e, sem escolha salva, segue o modo do sistema operacional.
+  - Na tela, o PrimeNG troca as cores de todos os componentes quando o `<html>` tem a classe `tema-escuro`.
+  - O Swagger UI não tem modo escuro. Por isso, ao servir a página dele, a aplicação acrescenta um CSS e um JS próprios (`SwaggerTemaConfig` e `static/swagger-tema/`), que também trazem um cabeçalho com o botão de tema.
+- **Exemplos de erro por código no Swagger** (`ExemplosDeErro`): por padrão, todas as respostas de erro mostrariam o mesmo exemplo genérico (uma resposta 400 aparecia com corpo de 422). Cada exemplo é o corpo real que a API devolve naquele caso, e um teste (`OpenApiIT`) garante que o status de cada exemplo é o da resposta em que ele aparece.
 
 ## O que eu faria com mais tempo
 
