@@ -465,7 +465,7 @@ Quando o enunciado deixava algo em aberto, decidi e registrei aqui, com o motivo
 
 ## Uso de IA
 
-Utilizei ferramentas de IA como apoio de desenvolvimento durante a construção do projeto, sempre mantendo a autoria das decisões arquiteturais, a revisão do código gerado e a validação do comportamento da aplicação.
+Utilizei ferramentas de IA (CLAUDE) como apoio de desenvolvimento durante a construção do projeto, sempre mantendo a autoria das decisões arquiteturais, a revisão do código gerado e a validação do comportamento da aplicação.
 
 - **Separação de problemas, pastas e divisão de arquivos:** a IA ajudou a estruturar e refinar a organização em camadas (`controller`, `service`, `domain`, `repository`, `dto`, `mapper`, `exception`, `validation` e `config`), bem como a separação entre migrations, seed do Flyway e suítes de testes (`*Test` e `*IT`), buscando manter cada responsabilidade bem delimitada e legível.
 - **Partes da programação:** contei com o apoio da IA na escrita de trechos repetitivos ou estruturais, na implementação de validações (como normalização e validação de CPF), na montagem de consultas/especificações, na configuração de serialização de datas e no tratamento padronizado de erros (`ProblemDetail`), sempre ajustando os pontos em que preferi outra abordagem ou regra específica.
