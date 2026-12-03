@@ -6,6 +6,15 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    // Aplica o tema antes de o Angular iniciar (mesma regra do TemaService), para não "piscar" em branco.
+    (function () {
+      var salvo = null;
+      try { salvo = localStorage.getItem('agenda-exames-tema'); } catch (e) {}
+      var escuro = salvo ? salvo === 'escuro' : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (escuro) { document.documentElement.classList.add('tema-escuro'); }
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

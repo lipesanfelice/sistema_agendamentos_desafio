@@ -11,6 +11,7 @@ import { ToastModule } from 'primeng/toast';
 import { Subscription } from 'rxjs';
 
 import { AgendamentoResponse, SalaResumo, STATUS_AGENDAMENTO, StatusAgendamento } from './agenda.model';
+import { TemaService } from '../tema.service';
 import { AgendaService, mensagemDeErro } from './agenda.service';
 import { COR_STATUS, horario, paraDataIso, ROTULO_STATUS, salasDistintas } from './formatacao';
 
@@ -28,6 +29,7 @@ const TAMANHO_MAXIMO = 100;
 export class AgendaDoDiaComponent {
   private readonly agendaService = inject(AgendaService);
   private readonly mensagens = inject(MessageService);
+  readonly tema = inject(TemaService);
 
   // Filtros
   readonly data = signal(new Date());

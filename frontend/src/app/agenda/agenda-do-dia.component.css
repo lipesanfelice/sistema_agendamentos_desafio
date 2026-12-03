@@ -4,6 +4,13 @@
   padding: 1.5rem 1rem;
 }
 
+.cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 .cabecalho h1 {
   margin: 0;
   font-size: 1.75rem;
@@ -34,7 +41,8 @@
   font-size: 0.875rem;
 }
 
-.horario {
+.horario,
+.sala {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }

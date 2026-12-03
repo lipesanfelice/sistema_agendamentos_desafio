@@ -2,8 +2,13 @@
 
 <main class="pagina">
   <header class="cabecalho">
-    <h1>Agenda do dia</h1>
-    <p class="subtitulo">{{ data() | date: 'fullDate' }}</p>
+    <div>
+      <h1>Agenda do dia</h1>
+      <p class="subtitulo">{{ data() | date: 'fullDate' }}</p>
+    </div>
+    <p-button [label]="tema.escuro() ? 'Modo claro' : 'Modo escuro'" [icon]="tema.escuro() ? 'pi pi-sun' : 'pi pi-moon'"
+              severity="secondary" [text]="true" [ariaLabel]="tema.escuro() ? 'Mudar para o modo claro' : 'Mudar para o modo escuro'"
+              (onClick)="tema.alternar()" />
   </header>
 
   <section class="filtros" aria-label="Filtros">
@@ -52,7 +57,7 @@
       <tr>
         <td class="horario">{{ horario(agendamento.inicio, agendamento.fim) }}</td>
         <td>{{ agendamento.paciente.nome }}</td>
-        <td>{{ agendamento.sala.nome }}</td>
+        <td class="sala">{{ agendamento.sala.nome }}</td>
         <td>{{ agendamento.tipoExame.nome }} <span class="duracao">({{ agendamento.tipoExame.duracaoMinutos }} min)</span></td>
         <td><p-tag [value]="rotulo(agendamento.status)" [severity]="cor(agendamento.status)" /></td>
         <td>{{ agendamento.motivoCancelamento ?? '' }}</td>

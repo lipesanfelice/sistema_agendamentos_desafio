@@ -15,6 +15,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withFetch()),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
-    providePrimeNG({ theme: { preset: Aura }, translation: PRIMENG_PT_BR }),
+    // Modo escuro quando o <html> tem a classe tema-escuro (ver TemaService).
+    providePrimeNG({ theme: { preset: Aura, options: { darkModeSelector: '.tema-escuro' } }, translation: PRIMENG_PT_BR }),
   ],
 };
