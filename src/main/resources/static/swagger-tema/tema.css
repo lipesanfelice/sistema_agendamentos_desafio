@@ -1,0 +1,380 @@
+/*
+ * Tema do Swagger UI da Mini agenda de exames.
+ * Modo claro: refinamentos visuais (cabeçalho, cartões, campos).
+ * Modo escuro: ativado pela classe "tema-escuro" no <html> (ver tema.js).
+ */
+
+/* ============================================================================================
+ * Cores
+ * ========================================================================================== */
+
+:root {
+  --fundo: #f4f6fa;
+  --superficie: #ffffff;
+  --superficie-2: #f8fafc;
+  --borda: #e2e8f0;
+  --texto: #1e293b;
+  --texto-suave: #64748b;
+  --destaque: #0f766e;
+  --destaque-texto: #ffffff;
+  --campo: #ffffff;
+  --campo-borda: #cbd5e1;
+  color-scheme: light;
+}
+
+html.tema-escuro {
+  --fundo: #0b1120;
+  --superficie: #111827;
+  --superficie-2: #0f172a;
+  --borda: #1f2a3a;
+  --texto: #e2e8f0;
+  --texto-suave: #94a3b8;
+  --destaque: #14b8a6;
+  --destaque-texto: #042f2e;
+  --campo: #0b1220;
+  --campo-borda: #334155;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--fundo);
+  color: var(--texto);
+}
+
+body {
+  margin: 0;
+}
+
+/* ============================================================================================
+ * Cabeçalho próprio (substitui a barra padrão do Swagger, que só mostra a URL da documentação)
+ * ========================================================================================== */
+
+.swagger-ui .topbar {
+  display: none;
+}
+
+.cabecalho-api {
+  background: linear-gradient(90deg, #0f766e, #115e59);
+  color: #fff;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .15);
+}
+
+.cabecalho-api__conteudo {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cabecalho-api__marca {
+  display: flex;
+  flex-direction: column;
+}
+
+.cabecalho-api__titulo {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.cabecalho-api__subtitulo {
+  font-size: .8rem;
+  opacity: .85;
+}
+
+.cabecalho-api__botao {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .45);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font: 600 .85rem system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cabecalho-api__botao:hover {
+  background: rgba(255, 255, 255, .24);
+}
+
+/* ============================================================================================
+ * Layout geral e cartões das operações (vale para os dois modos)
+ * ========================================================================================== */
+
+.swagger-ui .wrapper {
+  max-width: 1460px;
+}
+
+.swagger-ui .info {
+  margin: 28px 0 18px;
+}
+
+/* O bloco "Servers" só teria uma opção (o próprio endereço da API): não ajuda e ocupa espaço. */
+.swagger-ui .scheme-container {
+  display: none;
+}
+
+.swagger-ui .opblock {
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+  margin-bottom: 10px;
+}
+
+.swagger-ui .opblock .opblock-summary {
+  padding: 8px 10px;
+}
+
+.swagger-ui .opblock .opblock-summary-method {
+  border-radius: 6px;
+  min-width: 76px;
+}
+
+.swagger-ui .opblock-tag {
+  border-bottom: 1px solid var(--borda);
+}
+
+.swagger-ui .parameters-col_description input[type='text'],
+.swagger-ui .parameters-col_description select,
+.swagger-ui textarea {
+  border-radius: 6px;
+}
+
+.swagger-ui .btn.execute {
+  border-radius: 6px;
+}
+
+/* ============================================================================================
+ * Modo escuro
+ * ========================================================================================== */
+
+html.tema-escuro .swagger-ui,
+html.tema-escuro .swagger-ui .info .title,
+html.tema-escuro .swagger-ui .info p,
+html.tema-escuro .swagger-ui .info li,
+html.tema-escuro .swagger-ui .info table,
+html.tema-escuro .swagger-ui .opblock-tag,
+html.tema-escuro .swagger-ui .opblock-tag small,
+html.tema-escuro .swagger-ui .opblock-tag small p,
+html.tema-escuro .swagger-ui .opblock .opblock-summary-path,
+html.tema-escuro .swagger-ui .opblock .opblock-summary-path__deprecated,
+html.tema-escuro .swagger-ui .opblock .opblock-summary-description,
+html.tema-escuro .swagger-ui .opblock-description-wrapper p,
+html.tema-escuro .swagger-ui .opblock-external-docs-wrapper p,
+html.tema-escuro .swagger-ui .opblock-title_normal p,
+html.tema-escuro .swagger-ui .opblock .opblock-section-header h4,
+html.tema-escuro .swagger-ui .opblock .opblock-section-header > label,
+html.tema-escuro .swagger-ui .renderedMarkdown p,
+html.tema-escuro .swagger-ui .markdown p,
+html.tema-escuro .swagger-ui table thead tr th,
+html.tema-escuro .swagger-ui table thead tr td,
+html.tema-escuro .swagger-ui .parameter__name,
+html.tema-escuro .swagger-ui .parameter__type,
+html.tema-escuro .swagger-ui .parameter__in,
+html.tema-escuro .swagger-ui .parameter__deprecated,
+html.tema-escuro .swagger-ui .parameter__extension,
+html.tema-escuro .swagger-ui .response-col_status,
+html.tema-escuro .swagger-ui .response-col_links,
+html.tema-escuro .swagger-ui .response-col_description,
+html.tema-escuro .swagger-ui .responses-inner h4,
+html.tema-escuro .swagger-ui .responses-inner h5,
+html.tema-escuro .swagger-ui .response-control-media-type__title,
+html.tema-escuro .swagger-ui .tab li,
+html.tema-escuro .swagger-ui .tab li button.tablinks,
+html.tema-escuro .swagger-ui label,
+html.tema-escuro .swagger-ui .col_header,
+html.tema-escuro .swagger-ui .request-url,
+html.tema-escuro .swagger-ui .servers-title,
+html.tema-escuro .swagger-ui .servers > label,
+html.tema-escuro .swagger-ui section.models h4,
+html.tema-escuro .swagger-ui section.models h5,
+html.tema-escuro .swagger-ui .model-title,
+html.tema-escuro .swagger-ui .model,
+html.tema-escuro .swagger-ui .model .property,
+html.tema-escuro .swagger-ui .model-toggle::after,
+html.tema-escuro .swagger-ui .prop-type,
+html.tema-escuro .swagger-ui .prop-format,
+html.tema-escuro .swagger-ui .json-schema-2020-12__title,
+html.tema-escuro .swagger-ui .json-schema-2020-12-keyword__name,
+html.tema-escuro .swagger-ui .json-schema-2020-12-keyword__value,
+html.tema-escuro .swagger-ui .json-schema-2020-12-property,
+html.tema-escuro .swagger-ui .json-schema-2020-12__attribute,
+html.tema-escuro .swagger-ui .json-schema-2020-12-expand-deep-button,
+html.tema-escuro .swagger-ui .json-schema-2020-12-accordion,
+html.tema-escuro .swagger-ui .examples-select__section-label,
+html.tema-escuro .swagger-ui .example__section-header,
+html.tema-escuro .swagger-ui .loading-container .loading::after {
+  color: var(--texto);
+}
+
+html.tema-escuro .swagger-ui .parameter__in,
+html.tema-escuro .swagger-ui .parameter__type,
+html.tema-escuro .swagger-ui .prop-format,
+html.tema-escuro .swagger-ui .opblock-tag small,
+html.tema-escuro .swagger-ui .opblock-tag small p,
+html.tema-escuro .swagger-ui .response-col_links {
+  color: var(--texto-suave);
+}
+
+html.tema-escuro .swagger-ui a,
+html.tema-escuro .swagger-ui .info a,
+html.tema-escuro .swagger-ui .info .base-url {
+  color: #5eead4;
+}
+
+/* Títulos das seções e caminhos das rotas também são links (a.nostyle), mas devem ter a cor do texto */
+html.tema-escuro .swagger-ui a.nostyle,
+html.tema-escuro .swagger-ui a.nostyle span,
+html.tema-escuro .swagger-ui .opblock-tag a.nostyle {
+  color: var(--texto);
+}
+
+/* Fundos das seções */
+html.tema-escuro .swagger-ui .scheme-container,
+html.tema-escuro .swagger-ui .opblock .opblock-section-header,
+html.tema-escuro .swagger-ui .responses-inner,
+html.tema-escuro .swagger-ui .model-box,
+html.tema-escuro .swagger-ui section.models,
+html.tema-escuro .swagger-ui section.models .model-container,
+html.tema-escuro .swagger-ui .json-schema-2020-12-accordion,
+html.tema-escuro .swagger-ui .json-schema-2020-12-expand-deep-button {
+  background: var(--superficie);
+}
+
+html.tema-escuro .swagger-ui .opblock .opblock-section-header {
+  box-shadow: none;
+  border-bottom: 1px solid var(--borda);
+}
+
+html.tema-escuro .swagger-ui section.models,
+html.tema-escuro .swagger-ui .opblock-tag,
+html.tema-escuro .swagger-ui table thead tr th,
+html.tema-escuro .swagger-ui table thead tr td,
+html.tema-escuro .swagger-ui .responses-table tr,
+html.tema-escuro .swagger-ui .opblock .opblock-section-header {
+  border-color: var(--borda);
+}
+
+html.tema-escuro .swagger-ui section.models .model-container:hover {
+  background: var(--superficie-2);
+}
+
+/* Cartões das operações: mantém a cor de cada método, com fundo escuro */
+html.tema-escuro .swagger-ui .opblock {
+  box-shadow: none;
+}
+
+html.tema-escuro .swagger-ui .opblock.opblock-get { background: rgba(97, 175, 254, .08); }
+html.tema-escuro .swagger-ui .opblock.opblock-post { background: rgba(73, 204, 144, .08); }
+html.tema-escuro .swagger-ui .opblock.opblock-patch { background: rgba(80, 227, 194, .08); }
+html.tema-escuro .swagger-ui .opblock.opblock-put { background: rgba(252, 161, 48, .08); }
+html.tema-escuro .swagger-ui .opblock.opblock-delete { background: rgba(249, 62, 62, .08); }
+
+html.tema-escuro .swagger-ui .opblock .opblock-summary {
+  border-color: transparent;
+}
+
+html.tema-escuro .swagger-ui .opblock.is-open .opblock-summary {
+  border-bottom-color: var(--borda);
+}
+
+/* Campos de preenchimento */
+html.tema-escuro .swagger-ui input[type='text'],
+html.tema-escuro .swagger-ui input[type='password'],
+html.tema-escuro .swagger-ui input[type='search'],
+html.tema-escuro .swagger-ui input[type='email'],
+html.tema-escuro .swagger-ui input[type='file'],
+html.tema-escuro .swagger-ui textarea,
+html.tema-escuro .swagger-ui select,
+html.tema-escuro .swagger-ui .filter .operation-filter-input {
+  background-color: var(--campo);
+  color: var(--texto);
+  border: 1px solid var(--campo-borda);
+}
+
+html.tema-escuro .swagger-ui input::placeholder,
+html.tema-escuro .swagger-ui textarea::placeholder {
+  color: #64748b;
+}
+
+html.tema-escuro .swagger-ui select {
+  /* seta clara (a original é escura e some no fundo escuro) */
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23cbd5e1' d='M13.418 7.859a.695.695 0 0 1 .978 0 .68.68 0 0 1 0 .969l-3.908 3.83a.697.697 0 0 1-.979 0l-3.908-3.83a.68.68 0 0 1 0-.969.695.695 0 0 1 .978 0L10 11z'/%3E%3C/svg%3E");
+  box-shadow: none;
+}
+
+html.tema-escuro .swagger-ui .parameters-col_description input[type='text'].invalid,
+html.tema-escuro .swagger-ui textarea.invalid {
+  background-color: #2a1215;
+  border-color: #f87171;
+}
+
+/* Botões */
+html.tema-escuro .swagger-ui .btn {
+  color: var(--texto);
+  border-color: var(--campo-borda);
+  background: transparent;
+}
+
+html.tema-escuro .swagger-ui .btn.cancel {
+  color: #f87171;
+  border-color: #f87171;
+}
+
+html.tema-escuro .swagger-ui .btn.execute {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+html.tema-escuro .swagger-ui .btn-group .btn:last-child {
+  border-color: var(--campo-borda);
+}
+
+/* Setas e ícones: os SVGs do Swagger desenham com fill="currentColor", ou seja, usam a propriedade color */
+html.tema-escuro .swagger-ui svg.arrow,
+html.tema-escuro .swagger-ui .opblock-control-arrow svg,
+html.tema-escuro .swagger-ui .opblock-summary-control svg,
+html.tema-escuro .swagger-ui .expand-operation svg,
+html.tema-escuro .swagger-ui .models-control svg,
+html.tema-escuro .swagger-ui .model-box-control svg,
+html.tema-escuro .swagger-ui .json-schema-2020-12-accordion__icon svg {
+  color: var(--texto);
+  fill: var(--texto);
+}
+
+html.tema-escuro .swagger-ui .copy-to-clipboard {
+  background: #334155;
+}
+
+/* Código e respostas */
+html.tema-escuro .swagger-ui .highlight-code > .microlight,
+html.tema-escuro .swagger-ui .opblock-body pre.microlight {
+  background: #020617 !important;
+  border: 1px solid var(--borda);
+}
+
+html.tema-escuro .swagger-ui .renderedMarkdown code,
+html.tema-escuro .swagger-ui .markdown code {
+  background: #1e293b;
+  color: #fbbf24;
+}
+
+html.tema-escuro .swagger-ui .response-control-media-type--accept-controller select {
+  border-color: #22c55e;
+}
+
+html.tema-escuro .swagger-ui .response-control-media-type__accept-message {
+  color: #4ade80;
+}
+
+html.tema-escuro .swagger-ui .tab li:first-of-type::after {
+  background: var(--texto-suave);
+}
+
+html.tema-escuro .swagger-ui .opblock-tag:hover {
+  background: rgba(255, 255, 255, .03);
+}
