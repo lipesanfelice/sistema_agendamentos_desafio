@@ -1,5 +1,6 @@
 # Mini agenda de exames
 
+Nome: Felipe Peripolli Sanfelice
 API REST de agenda de exames para uma clínica fictícia de diagnóstico por imagem.
 Cadastra pacientes, salas e tipos de exame, e agenda exames sem conflito de horário por sala nem por paciente.
 
@@ -353,8 +354,6 @@ Todo erro segue o `ProblemDetail` (RFC 9457), com as propriedades extras `codigo
 
 ## Decisões
 
-Quando o enunciado deixava algo em aberto, decidi e registrei aqui, com o motivo.
-
 ### Stack e arquitetura
 
 - **Java 21 e Spring Boot 3.5:** o enunciado aceita Java 17/21/25 e Spring Boot 3 ou 4; escolhi a combinação LTS mais madura.
@@ -456,7 +455,6 @@ Quando o enunciado deixava algo em aberto, decidi e registrei aqui, com o motivo
 - **Regras de data na mudança de status:** só permitir `REALIZADO` depois do início do exame; impedir confirmar ou cancelar um exame que já passou.
 - **Horário de funcionamento da clínica** (e de cada sala) como regra de agendamento.
 - **Remarcação** como operação própria, mantendo o histórico, em vez de cancelar e criar outro agendamento.
-- **Concorrência otimista (`@Version`) no agendamento:** hoje, duas mudanças de status simultâneas no mesmo agendamento seguem "a última gravação vence".
 - **Histórico e auditoria das mudanças de status** (quem, quando, de qual para qual status).
 - **Autenticação e autorização** (ex.: Spring Security com JWT).
 - **CI no GitHub Actions** rodando `./mvnw verify` com um PostgreSQL como serviço, e **Testcontainers** para os testes de integração não dependerem de um banco já no ar.
@@ -465,11 +463,11 @@ Quando o enunciado deixava algo em aberto, decidi e registrei aqui, com o motivo
 
 ## Uso de IA
 
-Utilizei ferramentas de IA (CLAUDE) como apoio de desenvolvimento durante a construção do projeto, sempre mantendo a autoria das decisões arquiteturais, a revisão do código gerado e a validação do comportamento da aplicação.
+Utilizei uma ferramenta de IA (CLAUDE) como apoio de desenvolvimento durante a construção do projeto, sempre mantendo a autoria das decisões arquiteturais, a revisão do código gerado e a validação do comportamento da aplicação.
 
-- **Separação de problemas, pastas e divisão de arquivos:** a IA ajudou a estruturar e refinar a organização em camadas (`controller`, `service`, `domain`, `repository`, `dto`, `mapper`, `exception`, `validation` e `config`), bem como a separação entre migrations, seed do Flyway e suítes de testes (`*Test` e `*IT`), buscando manter cada responsabilidade bem delimitada e legível.
-- **Partes da programação:** contei com o apoio da IA na escrita de trechos repetitivos ou estruturais, na implementação de validações (como normalização e validação de CPF), na montagem de consultas/especificações, na configuração de serialização de datas e no tratamento padronizado de erros (`ProblemDetail`), sempre ajustando os pontos em que preferi outra abordagem ou regra específica.
-- **Testes:** a IA aajudou na estruturação e na criação de cenários de testes unitários com JUnit 5, Mockito e de testes de integração com o PostgreSQL para validar regras de conflito, paginação, constraints de banco e contratos da API.
+- **Separação de problemas, pastas e divisão de arquivos:** a IA ajudou a estruturar e refinar a organização em camadas (`controller`, `service`, `domain`, `repository`, `dto`, `mapper`, `exception`, `validation` e `config`), bem como a separação entre migrations, seed do Flyway e suítes de testes (`*Test` e `*IT`), buscando manter cada responsabilidade bem delimitada e legível de modo que o uso era direcionado no momento de dúvidas de qual caminho seguir ou se tinha um caminho melhor.
+- **Partes da programação:** contei com o apoio da IA na escrita de trechos repetitivos ou estruturais, na implementação de validações, na montagem de consultas/especificações, na configuração de serialização de datas e no tratamento padronizado de erros (`ProblemDetail`), sempre ajustando os pontos em que preferi outra abordagem ou regra específica por questões de boas praticas.
+- **Testes:** a IA ajudou na estruturação e na criação de alguns cenários de testes unitários com JUnit 5, Mockito e de testes de integração com o PostgreSQL para validar regras de conflito, paginação, constraints de banco e contratos da API.
 - **Em resumo:** A IA me ajudou na parte da organização e estruturação das camadas do projeto, na parte do código ela me ajudou a gerar testes unitários e de integração e também na parte que envolviam trechos repetitivos, validação de erros tudo de acordo com o que eu ia desenvolvendo.
 - **Revisão e responsabilidade:** todo código sugerido foi lido, revisado e testado na prática (com execução das suítes de testes, chamadas HTTP e conferência das regras do enunciado).
 
