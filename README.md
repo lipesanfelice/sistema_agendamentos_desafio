@@ -1,6 +1,5 @@
-# Mini agenda de exames
+# Mini agenda de exames (Felipe Peripolli Sanfelice
 
-Nome: Felipe Peripolli Sanfelice
 API REST de agenda de exames para uma clínica fictícia de diagnóstico por imagem.
 Cadastra pacientes, salas e tipos de exame, e agenda exames sem conflito de horário por sala nem por paciente.
 
