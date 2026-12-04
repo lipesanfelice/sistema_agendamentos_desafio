@@ -1,4 +1,4 @@
-# Mini agenda de exames (Felipe Peripolli Sanfelice
+# Mini agenda de exames (Felipe Peripolli Sanfelice)
 
 API REST de agenda de exames para uma clínica fictícia de diagnóstico por imagem.
 Cadastra pacientes, salas e tipos de exame, e agenda exames sem conflito de horário por sala nem por paciente.
@@ -61,7 +61,7 @@ Os passos manuais das próximas seções fazem o mesmo e continuam valendo.
 |---|---|---|
 | **Java 21** (JDK) | compilar e rodar a API | Sim |
 | **PostgreSQL 16**, por uma das duas opções abaixo | banco de dados | Sim |
-| ↳ Opção A: **Docker Desktop** (recomendada) | sobe o PostgreSQL num container, já configurado | uma das duas |
+| ↳ Opção A: **Docker Desktop** | sobe o PostgreSQL num container, já configurado | uma das duas |
 | ↳ Opção B: **PostgreSQL instalado na máquina** | quando o Docker não puder ser usado (ex.: virtualização desligada) | uma das duas |
 | **Node.js LTS** | só para a tela em Angular (`frontend/`) | Não |
 
